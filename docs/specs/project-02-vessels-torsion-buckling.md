@@ -1,7 +1,7 @@
 # Spec: Project 2, pressure vessel, torsion and Euler buckling
 
 Save as `docs/specs/project-02-vessels-torsion-buckling.md` in the repo.
-Spec version: 1.0 (2026-12-15)
+Spec version: 1.1 (2026-12-15). 1.1: Part A thin-wall warning tolerance (r/t >= 9.95 does not warn).
 
 This spec has three parts. Run Claude Code **once per part**, in order, and
 commit between runs so each diff stays small enough to review.
@@ -84,7 +84,11 @@ Dimensions: `p` "[pressure]", `r` "[length]", `t` "[length]".
 
 ### Validity checks
 - If `t >= 2 r`, the inner radius is zero or negative: raise `ValueError`.
-- If `r / t < 10`, issue the thin-wall `UserWarning`. Exactly 10 does not warn.
+- If `r / t < 10`, issue the thin-wall `UserWarning`, with a tolerance: any r/t
+  that rounds to 10 at 2 significant figures counts as 10 and does not warn.
+  So the warning fires only for `r / t < 9.95` (9.95 rounds half up to 10,
+  9.94 rounds to 9.9). The tolerance also stops floating-point error at exactly
+  10 from warning. Exactly 10 does not warn.
 
 ### Tests (write these first)
 | # | Test | Inputs | Expected |
@@ -103,6 +107,8 @@ Dimensions: `p` "[pressure]", `r` "[length]", `t` "[length]".
 | A12 | Boundary does not warn | r = 50 mm, t = 5 mm (r/t = 10.0) | no warning |
 | A13 | No warning at oracle case | case 3 | no warning |
 | A14 | Impossible geometry | r = 10 mm, t = 20 mm | `ValueError` |
+| A15 | Tolerance, rounds to 10 | r = 49.8 mm, t = 5 mm (r/t = 9.96) | no warning |
+| A16 | Tolerance, rounds below 10 | r = 49.7 mm, t = 5 mm (r/t = 9.94) | `UserWarning` |
 
 Hand calcs:
 - A1, A2: hoop = 2e6 x 0.5 / 0.005 = 200e6 Pa. Axial = 2e6 x 0.5 / (2 x 0.005) = 100e6 Pa.
