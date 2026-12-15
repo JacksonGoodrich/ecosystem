@@ -1,7 +1,7 @@
 # Spec: Project 2, pressure vessel, torsion and Euler buckling
 
 Save as `docs/specs/project-02-vessels-torsion-buckling.md` in the repo.
-Spec version: 1.1 (2026-12-15). 1.1: Part A thin-wall warning tolerance (r/t >= 9.95 does not warn).
+Spec version: 1.2 (2026-12-15). 1.1: Part A thin-wall warning tolerance (r/t >= 9.95 does not warn). 1.2: added RECOMMENDED_K_AISC to Part C
 
 This spec has three parts. Run Claude Code **once per part**, in order, and
 commit between runs so each diff stays small enough to review.
@@ -245,7 +245,23 @@ THEORETICAL_K = {
     "fixed-pinned": 0.7,   # exact value 0.699
     "fixed-fixed": 0.5,
 }
+
+# Recommended design values, AISC 360 Commentary Table C-A-7.1
+# ("Approximate Values of Effective Length Factor, K"), cases (a) to (f).
+# Larger than theoretical because real end restraints are never ideal.
+# Values transcribed from a secondary source; owner to check against the
+# primary AISC 360 PDF.
+RECOMMENDED_K_AISC = {
+    "fixed-fixed": 0.65,                # (a), no sway
+    "fixed-pinned": 0.80,               # (b), no sway
+    "fixed-fixed-sway": 1.2,            # (c), rotation fixed both ends, sway free
+    "pinned-pinned": 1.0,               # (d)
+    "fixed-free": 2.1,                  # (e), flagpole
+    "pinned-fixed-rotation-sway": 2.0,  # (f), pinned one end, rotation fixed and sway free at the other
+}
 ```
+Neither dictionary is used inside euler_buckling; the user picks a value and passes it as K.
+
 Validation of `K`: it is dimensionless, so accept a plain `int` or `float`
 (this is the one non-Pint input). Reject `bool` and non-numbers with
 `TypeError`. Reject non-finite or `K <= 0` with `ValueError`. If `K < 0.5`,
@@ -295,6 +311,7 @@ transition slenderness = pi sqrt(2 x 200e9 / 250e6) = 40 pi = 125.66.
 | C6 | Short column, both warnings | L = 0.2 m, K = 1.0 | KL/r = 40; P_cr = 387.6 kN; sigma_cr = 1234 MPa; both warnings (check with `match`) |
 | C7 | 1/(KL)^2 scaling | case 6 with L doubled | P_cr / 4.000 |
 | C8 | THEORETICAL_K values | | the four values above |
+| C8b | RECOMMENDED_K_AISC values | | the six values above, and each is >= the matching theoretical value where both exist |
 | C9 | Mixed units | case 6 as E = 200000 MPa, I = 7854 mm^4, A = 314.16 mm^2, L = 1000 mm, sigma_y = 0.25 GPa | same as C1 |
 | C10 | Bad K | `True`, `"1"`, a Pint quantity | `TypeError`; 0, -1, `float("nan")`, `float("inf")` give `ValueError` |
 | C11 | K below 0.5 warns | case 6 with K = 0.4 | `UserWarning` |
