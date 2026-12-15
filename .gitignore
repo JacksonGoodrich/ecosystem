@@ -1,0 +1,13 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+.ipynb_checkpoints/
+.idea/
+.venv/
+# Generated CAD, mesh and solver output. Keep scripts in git, not results.
+*.stl
+*.msh
+*.frd
+*.dat
+*.sldprt
+*.sldasm

@@ -1,0 +1,5 @@
+# Test configuration only. No packaging yet, so no editable installation is needed.
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
+addopts = "-ra --strict-markers"
