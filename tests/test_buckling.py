@@ -19,7 +19,12 @@ import warnings
 
 import pytest
 
-from ecosystem.buckling import THEORETICAL_K, EulerBucklingResult, euler_buckling
+from ecosystem.buckling import (
+    RECOMMENDED_K_AISC,
+    THEORETICAL_K,
+    EulerBucklingResult,
+    euler_buckling,
+)
 from ecosystem.sections import solid_circle
 from ecosystem.units import Q_, ureg
 
@@ -147,6 +152,29 @@ def test_theoretical_k_values():
         "fixed-pinned": 0.7,
         "fixed-fixed": 0.5,
     }
+
+
+# C8b
+def test_recommended_k_aisc_values():
+    """AISC 360 Commentary Table C-A-7.1, cases (a) to (f) (spec 1.2)."""
+    assert RECOMMENDED_K_AISC == {
+        "fixed-fixed": 0.65,
+        "fixed-pinned": 0.80,
+        "fixed-fixed-sway": 1.2,
+        "pinned-pinned": 1.0,
+        "fixed-free": 2.1,
+        "pinned-fixed-rotation-sway": 2.0,
+    }
+
+
+def test_recommended_k_not_below_theoretical():
+    """Design values allow for non-ideal restraint, so never below theory:
+    fixed-fixed 0.65 >= 0.5; fixed-pinned 0.80 >= 0.7; pinned-pinned 1.0 >= 1.0;
+    fixed-free 2.1 >= 2.0."""
+    shared = RECOMMENDED_K_AISC.keys() & THEORETICAL_K.keys()
+    assert shared == {"fixed-fixed", "fixed-pinned", "pinned-pinned", "fixed-free"}
+    for name in shared:
+        assert RECOMMENDED_K_AISC[name] >= THEORETICAL_K[name], name
 
 
 # C9

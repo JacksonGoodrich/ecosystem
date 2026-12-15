@@ -47,6 +47,22 @@ THEORETICAL_K = {
     "fixed-fixed": 0.5,
 }
 
+# Recommended design values, AISC 360 Commentary Table C-A-7.1
+# ("Approximate Values of Effective Length Factor, K"), cases (a) to (f).
+# Larger than theoretical because real end restraints are never ideal.
+# Values transcribed from a secondary source; owner to check against the
+# primary AISC 360 PDF.
+RECOMMENDED_K_AISC = {
+    "fixed-fixed": 0.65,  # (a), no sway
+    "fixed-pinned": 0.80,  # (b), no sway
+    "fixed-fixed-sway": 1.2,  # (c), rotation fixed both ends, sway free
+    "pinned-pinned": 1.0,  # (d)
+    "fixed-free": 2.1,  # (e), flagpole
+    "pinned-fixed-rotation-sway": 2.0,  # (f), pinned one end, rotation fixed and sway free at the other
+}
+# Neither THEORETICAL_K nor RECOMMENDED_K_AISC is used inside euler_buckling;
+# the user picks a value and passes it as K.
+
 # Lower bound for the K warning: 0.5 is the theoretical fixed-fixed value,
 # the stiffest ideal end condition, so a smaller K has no physical basis.
 MIN_THEORETICAL_K = THEORETICAL_K["fixed-fixed"]
