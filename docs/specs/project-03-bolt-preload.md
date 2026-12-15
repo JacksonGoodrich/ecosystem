@@ -381,6 +381,7 @@ def joint_under_load(preload, external_load, k_bolt, k_member,
   separated. Issue a `UserWarning`, set `separated=True`, `clamp_force = 0 N`,
   `bolt_force = external_load` (the bolt carries all of P). The factors are
   still computed from their formulas and reported.
+- After separation, yield_factor uses bolt_force = external_load.
 - Warn if `yield_factor < 1` (bolt force exceeds proof load).
 
 ### Tests (write these first)
