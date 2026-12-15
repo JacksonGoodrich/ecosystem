@@ -55,6 +55,23 @@ I = b h^3 / 12 = 1.0667e-7 m^4 (106,667 mm^4).
 - Inputs: k = 16 W/(m K), A = 0.5 m^2, L = 20 mm, delta T = 100 K
 - **Expected: Q = 40,000 W (40 kW)**
 
+## Case 10: Torsion of a hollow circular shaft
+- Formulas: J = pi (do^4 - di^4) / 32; tau_max = T (do / 2) / J; theta = T L / (G J)
+- Inputs: T = 500 N m, do = 40 mm, di = 30 mm, L = 1.0 m, G = 80 GPa
+- **Expected: J = 1.7181e-7 m^4; tau_max = 58.21 MPa; twist = 0.03638 rad (2.084 degrees)**
+- Source: hand calc, 2026-12-15.
+
+## Case 11: Euler buckling, end conditions
+- Same bar as case 6 (d = 20 mm, L = 1.0 m, E = 200 GPa)
+- **Expected: fixed-free (K = 2.0) P_cr = 3.876 kN; fixed-fixed (K = 0.5) P_cr = 62.01 kN**
+- Test point: with sigma_y = 250 MPa the transition slenderness is 125.66, so
+  fixed-fixed (KL/r = 100) should warn and fixed-free should not.
+
+## Case 12: Short column, Euler not valid
+- Same bar, L = 0.2 m, K = 1.0, sigma_y = 250 MPa
+- **Expected: KL/r = 40; P_cr = 387.6 kN; sigma_cr = 1234 MPa (above yield)**
+- Test point: both the slenderness and the yield warnings should fire.
+
 ---
 
 ## Adding your own cases
