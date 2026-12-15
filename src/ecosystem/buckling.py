@@ -7,18 +7,18 @@ Assumptions:
 1. Linear elastic, isotropic, homogeneous material.
 2. Perfectly straight, prismatic column, load applied exactly along the
    centroidal axis. Real columns have imperfections and fail below P_cr.
-3. Buckling about the axis of the I supplied. The caller must pass the
+3. Buckling about the axis of the "I" supplied. The caller must pass the
    minimum I for an unsymmetric section; the function cannot check this.
 4. End restraint is represented by the effective length factor K, an input.
 5. Euler applies only to elastic buckling, so only slender columns.
-   Inelastic buckling (Johnson parabola, Perry-Robertson, Eurocode 3 curves)
+   Inelastic buckling (Johnson parabola, Perry-Robertson, Euro code 3 curves)
    is out of scope; the function warns instead.
 
 Sign convention: critical_load and critical_stress are positive magnitudes of
 compressive capacity. This departs from the project's "compression negative"
 convention on purpose, because they are capacities, not load effects.
 
-Out of scope: Johnson parabola, Eurocode 3 or AISC column curves,
+Out of scope: Johnson parabola, Euro code 3 or AISC column curves,
 imperfections, eccentric load, lateral-torsional buckling, plate or shell
 buckling, choosing the minimum I automatically.
 
