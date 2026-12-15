@@ -37,4 +37,11 @@ One entry per incident, newest at the top. Keep entries short and consistent so 
 - Added to conventions or instructions? y
 
 ## Log
-(add entries here)
+## 2026-12-15: agent could not run tests with the CLAUDE.md command
+- Project / task: Tier 0 scaffold, first Claude Code session
+- What the AI produced: ran `conda activate ecosystem; python -m pytest` as written in CLAUDE.md, then `conda run -n ecosystem python -m pytest`
+- What was wrong: the agent's PowerShell does not load the conda profile, so activate failed ("Run 'conda init' before 'conda activate'"). conda run then reportedly used base Python 3.14 (no pint) and failed at collection. Why conda run did that is unverified.
+- How I caught it: watching the Tier 0 fresh-session check. The first command exited 1.
+- Root cause category: `assumption`
+- Spec or process change that fixed it: CLAUDE.md gives the env interpreter's full path as the agent test command
+- Added to conventions or instructions? y (CLAUDE.md)

@@ -4,7 +4,10 @@ Project: engineering calculation, CAD and FEA tools. Owner is a mechanical engin
 learning agentic coding. UK spelling, direct language, no em dashes.
 
 ## Run the tests
-Windows, from the repo root:
+Windows, from the repo root. Agent command (the agent's shell has no conda
+profile, so `conda activate` fails there):
+    C:\Users\jacks\anaconda3\envs\ecosystem\python.exe -m pytest
+Equivalent in an interactive terminal:
     conda activate ecosystem
     python -m pytest
 All tests must pass before you report a task as done. Never edit a test or an
