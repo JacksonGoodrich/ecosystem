@@ -72,6 +72,36 @@ I = b h^3 / 12 = 1.0667e-7 m^4 (106,667 mm^4).
 - **Expected: KL/r = 40; P_cr = 387.6 kN; sigma_cr = 1234 MPa (above yield)**
 - Test point: both the slenderness and the yield warnings should fire.
 
+## Case 13: ISO metric thread geometry, M12 coarse
+- Formulas (ISO 724, ISO 898-1): d2 = d - 0.649519 P; d3 = d - 1.226869 P; A_s = (pi / 4) ((d2 + d3) / 2)^2
+- Inputs: d = 12 mm, P = 1.75 mm
+- **Expected: d2 = 10.863 mm; d3 = 9.853 mm; A_s = 84.27 mm^2**
+- Source: hand calc; d2 and d3 match published ISO 724 values, A_s matches the ISO 898-1 table value of 84.3 mm^2. Tolerance rel 1e-3.
+- Exercises: thread geometry, mm/m conversion.
+
+## Case 14: Preload band from torque with K uncertainty
+- Formulas: F = T / (K d); K band K (1 +/- u); alpha_A = F_max / F_min
+- Inputs: T = 72 N m, d = 12 mm, K = 0.2, u = 0.25, A_s = 84.3 mm^2, S_p = 580 MPa (8.8)
+- **Expected: F = 30.0 kN nominal, 24.0 kN min, 40.0 kN max; alpha_A = 1.667; stress 284.7 / 355.9 / 474.5 MPa; utilisation 0.614 nominal, 0.818 max**
+- Test point: the band is asymmetric (+10 kN, -6 kN). A naive +/-25% on F (22.5 to 37.5 kN) is wrong.
+- Source: hand calc, case 4 run in reverse. Tolerance rel 1e-3.
+
+## Case 15: Bolted joint stiffness and external load (Shigley method)
+- Formulas: k_b = A_d A_s E / (A_d l_t + A_s l_d); k_m = two 30 degree frusta in series; C = k_b / (k_b + k_m); F_b = F_i + C P; F_m = F_i - (1 - C) P; P_0 = F_i / (1 - C)
+- Inputs: M12, A_s = 84.3 mm^2, l_d = l_t = 20 mm, grip 40 mm, E = 200 GPa throughout, D = 18 mm, F_i = 30 kN, P = 10 kN, S_p = 580 MPa
+- **Expected: k_b = 4.830e8 N/m; k_m = 2.160e9 N/m; C = 0.1828; F_b = 31.83 kN; clamp force = 21.83 kN; P_0 = 36.71 kN; n_p = 1.536; n_L = 10.34; n_0 = 3.671**
+- Source: hand calc by the spec author, using Shigley 9th ed. Eqs. 8-17, 8-19 and 8-22 (checked against the book). The same formulas reproduce Shigley Example 8-2 (case 16) to within rounding. Separation and factor formulas not yet checked against the book.
+- Tolerance rel 1e-3.
+
+## Case 16: Shigley Example 8-2, bolt and member stiffness (US units)
+- Source: Shigley's Mechanical Engineering Design, 9th ed., Example 8-2, pp. 430-432. Independent of AI.
+- Joint: 1/2 in-20 UNF x 1 1/2 in SAE grade 5 bolt, washer-faced, 1/2 N plain washer (0.095 in), plates 0.5 in steel over 0.75 in cast iron. Grip l = 1.345 in (each frustum 0.6725 in). Washer face D = 0.75 in.
+- (a) Steel top plate (30 Mpsi), gray cast iron bottom (14.5 Mpsi), three frusta: k1 = 30.80e6 (steel, t = 0.595 in, D = 0.75 in), k2 = 285.5e6 (cast iron, t = 0.0775 in, D = 1.437 in), k3 = 14.15e6 lbf/in (cast iron, t = 0.6725 in, D = 0.75 in). **Expected: k_m = 9.378e6 lbf/in**
+- (b) All steel, Eq. 8-22: **Expected: k_m = 14.64e6 lbf/in (2.564e9 N/m)**
+- (d) Bolt: A_d = 0.1963 in^2, A_t = 0.1599 in^2, l_d = 0.25 in, l_t = 1.095 in. **Expected: k_b = 3.69e6 lbf/in**
+- Tolerance: rel 1e-3, except k_b at rel 2e-3 (book rounds to 3 s.f.).
+- Exercises: US to SI conversion through Pint, frusta in series, mixed materials.
+
 ---
 
 ## Adding your own cases
