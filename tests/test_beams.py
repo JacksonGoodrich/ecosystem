@@ -20,7 +20,7 @@ from ecosystem.units import Q_, ureg
 REL = 1e-3
 
 E_STEEL = Q_(200, "GPa")
-I_SECTION = Q_(1.0667e-7, "m**4")
+I_SECTION = rectangular_second_moment(Q_(20, "mm"), Q_(40, "mm"))
 
 
 def case1_inputs():
