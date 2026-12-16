@@ -102,6 +102,43 @@ I = b h^3 / 12 = 1.0667e-7 m^4 (106,667 mm^4).
 - Tolerance: rel 1e-3, except k_b at rel 2e-3 (book rounds to 3 s.f.).
 - Exercises: US to SI conversion through Pint, frusta in series, mixed materials.
 
+## Case 17: 1D stack with mixed directions and asymmetric tolerances (gap)
+- Source: hand calc (AI-derived; on the verification backlog).
+- Assembly: gap = A - B - C.
+  - A, housing internal width: 50.00 +0.20 / -0.00 mm, direction +1
+  - B, spacer: 20.00 +0.05 / -0.10 mm, direction -1
+  - C, bearing width: 29.50 +/- 0.10 mm, direction -1
+- Hand calc:
+  - Nominal gap = 50.00 - 20.00 - 29.50 = 0.500 mm
+  - Worst case: max = 50.20 - 19.90 - 29.40 = **0.900 mm**; min = 50.00 - 20.05 - 29.60 = **0.350 mm**
+  - Mean sizes: A 50.10, B 19.975, C 29.50. Mean gap = 50.10 - 19.975 - 29.50 = **0.625 mm**
+  - Half bands: A 0.10, B 0.075, C 0.10. Worst-case half band 0.275 mm (check: 0.625 +/- 0.275 = 0.350 to 0.900)
+  - RSS half band = sqrt(0.10^2 + 0.075^2 + 0.10^2) = sqrt(0.025625) = **0.16008 mm**; RSS range 0.46492 to 0.78508 mm
+  - Stack sigma (all normal, k = 3) = 0.16008 / 3 = **0.053359 mm**
+  - Contributions, worst case: 0.10/0.275 = 0.3636, 0.075/0.275 = 0.2727, 0.3636
+  - Contributions, RSS: 0.01/0.025625 = 0.3902, 0.005625/0.025625 = 0.2195, 0.3902
+- Exercises: direction signs, asymmetric deviations and mean shift, contributions.
+- Tolerance: rel 1e-3.
+
+## Case 18: Monte Carlo with uniform contributors
+- Source: hand calc (AI-derived; on the verification backlog).
+- Parts: as case 5 (25.00 +/- 0.10, 40.00 +/- 0.15, 12.00 +/- 0.05 mm, all +1), but each **uniform** over its band.
+- Hand calc: sigma_i = tol_i / sqrt(3). Stack variance = (0.10^2 + 0.15^2 + 0.05^2) / 3 = 0.035 / 3 = 0.011667 mm^2.
+  **Stack sigma = 0.10801 mm**; mean 77.00 mm.
+- Bounds: every sample lies within the worst case, 76.70 to 77.30 mm.
+- Teaching point: 3 sigma = 0.324 mm exceeds the worst case (0.30 mm). The sample 0.135/99.865 percentiles came out near +/-0.263 mm in a 200,000-sample check (indicative only, not a test value).
+- Tolerance: within 5 standard errors (see Part B of the project 4 spec).
+
+## Case 19: Fraction out of spec from RSS (normal stack)
+- Source: hand calc (AI-derived; on the verification backlog). Normal CDF values can be checked against any standard normal table.
+- Stack: case 17 (mean 0.625 mm, sigma 0.053359 mm). Limits: 0.50 to 0.80 mm.
+- Hand calc:
+  - z_low = (0.50 - 0.625) / 0.053359 = -2.3426; P(below) = Phi(-2.3426) = **0.0095748**
+  - z_high = (0.80 - 0.625) / 0.053359 = 3.2796; P(above) = 1 - Phi(3.2796) = **0.00051968**
+  - **Fraction out of spec = 0.010094** (about 1.01%, or 10,100 ppm)
+- Monte Carlo check: with all-normal parts the stack is exactly normal, so a 200,000-sample run should agree within 5 sqrt(p(1-p)/n) = 0.00112 (about 2,019 samples expected out of spec).
+- Tolerance: rel 1e-3 for RSS; statistical for Monte Carlo.
+
 ---
 
 ## Adding your own cases
