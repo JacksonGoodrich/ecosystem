@@ -397,6 +397,47 @@ Spec v1.3. Constants and equation numbers are from Shigley's 11th edition (the o
 - Pinned-pinned, L = 1.0 m: omega_1 = pi^2 sqrt(21333 / 6.28) = **575.24 rad/s, f_1 = 91.552 Hz**; f_2 = **366.21 Hz**
 - Cross-check for project 18 (modal FEA). Tolerance: rel 1e-3.
 
+## Case 55: Cantilever frequency parameters (Bottega Example 10.11, lambda = 0)
+- Source: Bottega, *Engineering Vibrations*, Section 10.4, Example 10.11,
+  Table E10.11, row lambda = 0 (no axial load). omega_0 = sqrt(E I / (m L^4)),
+  m = mass per unit length (from Eqs. 10.44 and (j-3) of the example).
+- Book values: omega_1 / omega_0 = **3.516**, omega_2 / omega_0 = **22.03**,
+  omega_3 / omega_0 = **61.70**.
+- Hand calc: (beta_n L)^2 = 1.875104^2 = 3.5160, 4.694091^2 = 22.034,
+  7.854757^2 = 61.697. All within rel 2e-4 of the book.
+- Test: any cantilever (case 25 beam is fine). Check
+  omega_n / sqrt(E I / (rho A L^4)) against the book values, rel 1e-3.
+- **Status:** textbook-sourced, 2026-12-18.
+
+## Case 56: Log decrement and free decay (Bottega Examples 2.12 and 2.13)
+- Source: Bottega, *Engineering Vibrations*, Section 2.2.3, Eqs. 2.84, 2.85, 2.90.
+- Example 2.12: a 95% decay in one cycle, so x2 = 0.05 x1.
+  - delta = ln(1/0.05) = **2.996** (2.995732)
+  - zeta = delta / sqrt(4 pi^2 + delta^2) = **0.4304** (0.430371)
+  - Test: `zeta_from_log_decrement(math.log(20))` = 0.4304, rel 1e-3.
+- Example 2.13: m = 4 kg, k = 400 N/m, c = 16 N s/m, x0 = 0.5 m, v0 = 0.
+  - omega_n = **10 rad/s**, zeta = **0.2**, T_d = 2 pi / omega_d = 0.64127 s
+  - x(3 T_d) = 0.5 exp(-3 x 0.2 x 10 x 0.64127) = **0.01066 m** (0.0106649)
+  - Test: `free_response(sdof(4 kg, 400 N/m, 16 N s/m), x0=0.5 m, v0=0 m/s,
+    t=3 * T_d)` = 0.01066 m, rel 1e-3. Take T_d from `2 pi / system.omega_d`.
+- **Status:** textbook-sourced, 2026-12-18.
+
+## Case 57: Rotating unbalance (Bottega Examples 3.15 and 3.16)
+- Source: Bottega Section 3.5.2, Eqs. 3.142, 3.143, 3.147. m is the total
+  mass, including m_e (Eq. 3.138), the same as the spec's convention.
+- System: m = 4 kg, k = 64 N/m, c = 6.4 N s/m, so omega_n = 4 rad/s and zeta = 0.2.
+- Example 3.15: Omega = 6 rad/s, r = 1.5, r^2 M = **1.623** (1.62274). With
+  X = 5 cm, m_e e = 4 x 0.05 / 1.623 = **0.1232 kg m** (0.123248).
+  Transmitted force k X sqrt(1 + (2 zeta r)^2) = **3.732 N** (3.73181).
+  - Test: `unbalance_response(system, me_e=0.1232 kg m, omega=6 rad/s)`:
+    amplitude 0.04998 m (book 0.05 m, which inverts the rounded 0.1232), rel 1e-3.
+- Example 3.16: Omega = 60 rad/s, r = 15, r^2 M = **1.004** (1.00410).
+  X = 0.1232 x 1.004 / 4 = **0.03092 m** (0.0309264).
+  - Test: same system, omega = 60 rad/s: amplitude 0.03092 m, rel 1e-3.
+- Note: the spec's `unbalance_response` sets transmitted_force to None, so the
+  3.732 N is not testable through it. It is listed for reference.
+- **Status:** textbook-sourced, 2026-12-18.
+
 ---
 
 # Project 7: heat transfer

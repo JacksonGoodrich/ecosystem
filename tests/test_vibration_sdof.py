@@ -304,3 +304,33 @@ def test_a13_free_response_errors(case23):
         free_response(case23, x0=X0, v0=0.0, t=Q_(0.05, "s"))
     with pytest.raises(TypeError):
         free_response("not a system", x0=X0, v0=V0, t=Q_(0.05, "s"))
+
+
+def test_a14_case56_log_decrement_bottega_ex_2_12():
+    """Oracle case 56, Bottega Example 2.12 (Eqs. 2.84, 2.85).
+
+    95% decay in one cycle, so x2 = 0.05 x1.
+        delta = ln(1 / 0.05) = ln 20 = 2.995732
+        zeta  = delta / sqrt(4 pi^2 + delta^2)
+              = 2.995732 / sqrt(39.478418 + 8.974412) = 0.430371  (book 0.4304)
+    """
+    assert zeta_from_log_decrement(math.log(20)) == pytest.approx(0.4304, rel=REL)
+
+
+def test_a15_case56_free_decay_bottega_ex_2_13():
+    """Oracle case 56, Bottega Example 2.13 (Eq. 2.90).
+
+    m = 4 kg, k = 400 N/m, c = 16 N s/m, x0 = 0.5 m, v0 = 0.
+        omega_n = sqrt(400 / 4)               = 10 rad/s
+        zeta    = 16 / (2 sqrt(400 x 4))      = 0.2
+        omega_d = 10 sqrt(1 - 0.04)           = 9.79796 rad/s
+        T_d     = 2 pi / 9.79796              = 0.641275 s
+    At t = 3 T_d the cosine term is 1 and the sine term is 0, so
+        x = 0.5 exp(-0.2 x 10 x 3 x 0.641275) = 0.0106649 m  (book 0.01066 m)
+    """
+    system = sdof(Q_(4, "kg"), Q_(400, "N/m"), Q_(16, "N*s/m"))
+    assert system.omega_n.to("rad/s").magnitude == pytest.approx(10.0, rel=REL)
+    assert system.zeta == pytest.approx(0.2, rel=REL)
+    t = 2 * math.pi / system.omega_d.to("rad/s").magnitude * 3
+    x = free_response(system, x0=Q_(0.5, "m"), v0=Q_(0, "m/s"), t=Q_(t, "s"))
+    assert x.to("m").magnitude == pytest.approx(0.01066, rel=REL)

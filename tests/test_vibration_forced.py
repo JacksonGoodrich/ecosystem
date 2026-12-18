@@ -287,3 +287,31 @@ def test_b12_type_errors(case23):
         force_response("not a system", F0=F0, omega=OMEGA)
     with pytest.raises(TypeError):
         peak_magnification("not a system")
+
+
+@pytest.mark.parametrize(
+    "omega, expected",
+    [
+        (6.0, 0.04998),   # Bottega Example 3.15
+        (60.0, 0.03092),  # Bottega Example 3.16
+    ],
+)
+def test_b13_case57_unbalance_bottega_ex_3_15_3_16(omega, expected):
+    """Oracle case 57, Bottega Examples 3.15 and 3.16 (Eqs. 3.142, 3.143).
+
+    m = 4 kg (total, including m_e), k = 64 N/m, c = 6.4 N s/m,
+    so omega_n = sqrt(64 / 4) = 4 rad/s, zeta = 6.4 / (2 sqrt(64 x 4)) = 0.2.
+    m_e e = 0.1232 kg m. X = (m_e e / m) r^2 M.
+    Ex. 3.15, Omega = 6 rad/s: r = 1.5, 2 zeta r = 0.6
+        r^2 M = 2.25 / sqrt((1 - 2.25)^2 + 0.36) = 2.25 / 1.38654 = 1.62274
+        X = 0.1232 x 1.62274 / 4 = 0.049980 m  (book 0.05 m, which it inverts
+        from the rounded 0.1232)
+    Ex. 3.16, Omega = 60 rad/s: r = 15, 2 zeta r = 6
+        r^2 M = 225 / sqrt(224^2 + 36) = 225 / 224.0803 = 1.00410
+        X = 0.1232 x 1.00410 / 4 = 0.030926 m
+    """
+    system = sdof(Q_(4, "kg"), Q_(64, "N/m"), Q_(6.4, "N*s/m"))
+    resp = unbalance_response(
+        system, me_e=Q_(0.1232, "kg*m"), omega=Q_(omega, "rad/s")
+    )
+    assert resp.amplitude.to("m").magnitude == pytest.approx(expected, rel=REL)

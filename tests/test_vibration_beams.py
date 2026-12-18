@@ -311,3 +311,22 @@ def test_c10_bare_float():
         beam_natural_frequencies(**kw, L=Q_(1.0, "m"), boundary="cantilever")
     with pytest.raises(TypeError):
         beam_natural_frequencies(**SECTION, L=1.0, boundary="cantilever")
+
+
+def test_c11_case55_frequency_parameters_bottega_ex_10_11():
+    """Oracle case 55, Bottega Example 10.11, Table E10.11, lambda = 0.
+
+    omega_n / omega_0 with omega_0 = sqrt(E I / (rho A L^4)) is (beta_n L)^2:
+        1.875104^2 = 3.5160   (book 3.516)
+        4.694091^2 = 22.034   (book 22.03)
+        7.854757^2 = 61.697   (book 61.70)
+    Case 25 cantilever, L = 0.5 m:
+        omega_0 = sqrt(21333 / (6.28 x 0.0625)) = 233.14 rad/s
+    """
+    L = Q_(0.5, "m")
+    modes = _modes(L, "cantilever")
+    omega_0 = (
+        (SECTION["E"] * SECTION["I"] / (SECTION["rho"] * SECTION["A"] * L**4)) ** 0.5
+    ).to("1/s").magnitude
+    ratios = [w.to("rad/s").magnitude / omega_0 for w in modes.omega]
+    assert ratios == pytest.approx([3.516, 22.03, 61.70], rel=REL)

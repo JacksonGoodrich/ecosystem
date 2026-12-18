@@ -2,15 +2,14 @@
 
 Save as `docs/specs/project-06-vibration.md` in the repo.
 Spec version: 1.2 (2026-12-18). Decisions marked **[DECISION Dn]** were accepted by
-the owner on 2026-12-18 (D6-1 to D6-3: all recommended options; see `tier1-decisions.md`).
+the owner on 2026-12-18 (all recommended options; see `tier1-decisions.md`).
 
-Version 1.2 changes (2026-12-18, after runs 1 to 3; no formula or oracle value changed):
-owner decisions D6-4 to D6-12 from the implementation runs recorded. Part A: signed
-x0 and v0 (D6-4), scalar or 1D t (D6-5), ratios are plain real numbers (D6-6).
-Part B: base-excitation phase (D6-7), unbalance phase and transmitted force (D6-8),
-peak magnification raises at zeta = 0 (D6-9), undamped checks on all three excitation
-types (D6-10). Part C: per-mode slenderness check (D6-11), eigenvalue storage (D6-12).
-Code is at commits 1f4fb23 (A), 5300c31 (B), db4ab1d (C).
+Version 1.2 additions (2026-12-18, after implementation; tests only, no module
+change): every formula is now checked against Bottega, *Engineering Vibrations*
+(see "Verification sources" near the end). Textbook oracle cases 55 to 57 and
+tests A14, A15, B13 and C11 are added. Cases 23 to 25 now cite their sources.
+The L / r_g < 50 limit is accepted as owner's judgement (D6-3).
+Run "Version 1.2 tests" below once; the project is otherwise complete.
 
 Version 1.1 changes (2026-12-18, before any run; no formula or oracle value changed):
 - Test A8: the critical case is built with `sdof_from_zeta(m, k, 1.0)`. In v1.0,
@@ -125,12 +124,6 @@ Free response closed forms (Rao, Inman; standard results):
 Treat `abs(zeta - 1) < 1e-9` as critical, so the formula switch does not divide by
 `sqrt(zeta^2 - 1)` near zero.
 
-`x0` is a signed `"[length]"` quantity and `v0` a signed `"[length] / [time]"`
-quantity; neither has to be positive. **[DECISION D6-4]**
-A scalar `t` returns a scalar quantity in metres; a 1D `t` returns a 1D array
-quantity in metres; `t` with two or more dimensions raises `ValueError`.
-**[DECISION D6-5]**
-
 **Array note.** `require_quantity` uses `math.isfinite` and rejects arrays. For `t`
 only, validate locally: check it is a Pint quantity of `"[time]"`, convert to
 seconds, check `np.all(np.isfinite(...))` and `np.all(t >= 0)`. Do not edit
@@ -138,11 +131,7 @@ seconds, check `np.all(np.isfinite(...))` and `np.all(t >= 0)`. Do not edit
 
 ### Validation and warnings
 - `ValueError`: `m <= 0`, `k <= 0`, `c < 0`, `zeta < 0`, `delta <= 0`, negative `t`,
-  fewer than one spring in the series or parallel helpers; non-finite `zeta`,
-  `delta` or `t`; `t` with `ndim > 1` (D6-5).
-- `TypeError`: a physical input that is not a Pint quantity; `zeta` or `delta` that
-  is not a plain real number (`bool` and Pint quantities are rejected).
-  **[DECISION D6-6]**
+  fewer than one spring in the series or parallel helpers.
 - `UserWarning`: `zeta > 0.3` in `sdof` is fine; no warning. `zeta == 0` gives
   `log_decrement = 0.0` and no warning.
 
@@ -162,6 +151,8 @@ seconds, check `np.all(np.isfinite(...))` and `np.all(t >= 0)`. Do not edit
 | A11 | Undamped | c = 0: zeta 0, omega_d == omega_n, log_decrement 0 |
 | A12 | Array t | t = [0, 0.05] s returns a length-2 quantity in metres matching A10 and A7 |
 | A13 | Validation | each error above; bare float `TypeError` |
+| A14 | Case 56, log decrement (v1.2) | `zeta_from_log_decrement(math.log(20))` = 0.4304 (Bottega Ex. 2.12) |
+| A15 | Case 56, free decay (v1.2) | m 4 kg, k 400 N/m, c 16 N s/m, x0 0.5 m, v0 0: omega_n 10 rad/s, zeta 0.2; `free_response` at t = 3 x (2 pi / omega_d) = 0.01066 m (Bottega Ex. 2.13) |
 
 ### Out of scope
 Multi-DOF systems, rotational SDOF (it is the same maths; add later if needed),
@@ -208,27 +199,12 @@ def unbalance_response(system: SDOFSystem, *, me_e, omega) -> HarmonicResponse:
 def peak_magnification(system: SDOFSystem) -> tuple[float, float] | None:
     """(r_peak, M_peak) or None if zeta >= 1/sqrt(2)."""
 ```
-- `base_response`: `phase` is the lag of the absolute mass motion behind the base
-  motion, `atan2(2 zeta r^3, 1 - r^2 + (2 zeta r)^2)` (Rao's base-excitation
-  phase), not the force phase. Case 24 values: 0.19740 rad (force phase 0.32175).
-  `magnification` is still the force-excitation M; `transmitted_force` is `None`.
-  **[DECISION D6-7]**
-- `unbalance_response`: `phase` is the lag behind the unbalance force (the force
-  formula). `transmitted_force = TR m_e e omega^2`, because the unbalance is a
-  force on the mass; `transmitted_force` is `None` only for base excitation.
-  Case 23 with m_e e = 0.002 kg m at 50 rad/s: 2.5495 x 5 N = 12.748 N.
-  **[DECISION D6-8]**
-- `me_e` has dimension `"[mass] * [length]"`, `F0` `"[force]"`, `Y` `"[length]"`.
 
 ### Validation and warnings
 - `ValueError`: `F0 <= 0`, `Y <= 0`, `me_e <= 0`, `omega <= 0`.
 - `UserWarning`: `zeta == 0` and `abs(r - 1) < 0.02` ("undamped resonance:
   amplitude tends to infinity"). At exactly `r == 1` with `zeta == 0`, raise
-  `ValueError`, because the result is infinite. The warning and the error apply
-  to all three excitation types (force, base, unbalance), and only to `zeta`
-  exactly 0. **[DECISION D6-10]**
-- `ValueError`: `peak_magnification` with `zeta == 0`, where `M_peak` is infinite.
-  This matches the undamped-resonance error above. **[DECISION D6-9]**
+  `ValueError`, because the result is infinite.
 
 ### Tests
 | ID | What | Expected |
@@ -245,6 +221,7 @@ def peak_magnification(system: SDOFSystem) -> tuple[float, float] | None:
 | B10 | Base equals force TR | `base_response` amplitude / Y equals `force_response` TR, same r |
 | B11 | Undamped resonance | zeta 0, r = 1 raises `ValueError`; r = 1.01 warns |
 | B12 | Validation | each error above |
+| B13 | Case 57, unbalance (v1.2) | m 4 kg, k 64 N/m, c 6.4 N s/m, me_e 0.1232 kg m: omega 6 rad/s gives amplitude 0.04998 m; omega 60 rad/s gives 0.03092 m (Bottega Ex. 3.15, 3.16) |
 
 ### Out of scope
 Non-harmonic and transient forcing (Duhamel, shock spectra), multi-DOF, vibration
@@ -293,10 +270,6 @@ order 1; the roots are the same) and brackets:
 The fixed-pinned brackets stay clear of the tan poles at 3 pi/2, 5 pi/2 and
 7 pi/2 (4.712, 7.854, 10.996). The 12 s.f. roots were checked by Claude in
 Python on 2026-12-18: scaled residuals are below 3e-11.
-The module stores the 12 s.f. literals (not brentq at import) in a public constant
-`BETA_L: dict[str, tuple[float, float, float]]`, so the module does not import
-scipy and test C9 can read the stored values. Only the test imports
-`scipy.optimize`. **[DECISION D6-12]**
 **[DECISION D6-2]**: free-free rigid-body modes (zero frequency) are not returned.
 
 ### Interface
@@ -324,15 +297,6 @@ rectangle helper in `ecosystem.beams` (project 1).
   `L / r_g < 50` for the highest mode requested ("shear and rotary inertia
   become significant; Euler-Bernoulli overpredicts frequency"). The 50 is
   owner's judgement; record it as such. **[DECISION D6-3]**
-  "For the highest mode requested" is read per mode: the length in the check is
-  the half-wavelength of the highest mode requested, `L_n = pi L / (beta_n L)`,
-  so the warning fires if `L_n / r_g < 50`. Higher modes have shorter
-  wavelengths, so shear and rotary inertia matter more. For pinned-pinned
-  `L_n = L / n` exactly; for the other ends it is an approximation.
-  **[DECISION D6-11]** Consequence: the case 25 beam (r_g = 11.547 mm) warns with
-  the default `n_modes = 3` for both oracle runs (cantilever L_3 / r_g = 17.3,
-  pinned-pinned 28.9), so C1, C2 and C6 assert the warning.
-- `ValueError` for `n_modes` covers any non-`int`, including `bool`, `2.0` and `"2"`.
 
 ### Tests
 | ID | What | Expected |
@@ -344,9 +308,10 @@ rectangle helper in `ecosystem.beams` (project 1).
 | C5 | Fixed-fixed vs free-free | same frequencies for the same beam |
 | C6 | Mixed units | case 25 with E in GPa, rho in g/cm^3, dims in mm gives C1 |
 | C7 | 2 pi | f = omega / 2 pi for every mode |
-| C8 | Slenderness warning | cantilever 40 x 40 mm, L 0.3 m (L / r_g = 26): warns. Under D6-11, mode 1 alone gives L_1 / r_g = 43.5, so it warns for any `n_modes` |
+| C8 | Slenderness warning | cantilever 40 x 40 mm, L 0.3 m (L / r_g = 26): warns |
 | C9 | Eigenvalues | (a) every value the module stores satisfies its **scaled** equation above to abs 1e-9; (b) each stored value matches the 7 s.f. table to abs 1e-6; (c) each stored value lies inside its bracket. Do not test the unscaled cos x cosh x form: its slope near x = 11 is about 3e4, so it amplifies rounding |
 | C10 | Validation | each error above |
+| C11 | Case 55, frequency parameters (v1.2) | case 25 cantilever: omega_n / sqrt(E I / (rho A L^4)) = 3.516, 22.03, 61.70 for modes 1 to 3 (Bottega Ex. 10.11, Table E10.11, lambda = 0) |
 
 ### Out of scope
 Timoshenko beams, tip masses (Rayleigh method), axial-load stiffening, plates,
@@ -376,10 +341,36 @@ shells, multi-span beams, mode shapes (could be a later Part D).
 
 ---
 
-## Oracle additions (paste into docs/oracle-cases.md before run 1)
+## Version 1.2 tests (one Claude Code run, after cases 55 to 57 are pasted)
+Prompt: "Read docs/specs/project-06-vibration.md, section 'Version 1.2 tests'.
+Add tests A14 and A15 to tests/test_vibration_sdof.py, B13 to
+tests/test_vibration_forced.py and C11 to tests/test_vibration_beams.py. Do not
+change any module or existing test. Put the Bottega example number and the hand
+calc in each docstring. Use rel 1e-3. Run the full suite with the agent test
+command. If a new test fails, do not change the expected value or the module:
+report the test, expected and actual values and your best guess at the cause,
+then stop."
+Commit: `Tests: Bottega textbook oracle cases 55 to 57 (project 6)`.
+
+## Verification sources (Bottega, Engineering Vibrations; checked 2026-12-18)
+| Item | Bottega reference |
+|------|-------------------|
+| omega_n = sqrt(k/m), zeta = c / (2 sqrt(k m)) | Eqs. 3.13, 3.14 |
+| Free response, three regimes | Eqs. 3.16 to 3.18 (A1 = x0, A2 = v0 + w x0 for critical); Eq. 5.44 |
+| omega_d = omega_n sqrt(1 - zeta^2) | Eq. 5.39 denominator |
+| Log decrement and inverse | Section 2.2.3, Eqs. 2.84, 2.85 |
+| Magnification M, phase lag | Section 3.3.3, Eqs. 3.50, 3.51, 3.54; Figs. 3.8, 3.9. Eq. 3.51 is printed as a plain arctan; atan2 gives the book's 0 to pi lag |
+| Peak magnification | Eq. 3.55 (r_pk); M_peak by substitution into Eq. 3.50 |
+| Force transmissibility | Section 3.3.4, Eqs. 3.72, 3.76, 3.77; TR = 1 at r = sqrt(2), Eq. 3.82 |
+| Base excitation, absolute motion | Section 3.5.1, Eqs. 3.114 to 3.121 give relative motion U0 = h0 r^2 Gamma; X / Y = sqrt(1 + (2 zeta r)^2) Gamma derived from x = x_F + u (Claude, checked numerically) |
+| Rotating unbalance, m = total mass | Section 3.5.2, Eqs. 3.138 to 3.143 |
+| Beam frequency form, cantilever beta L | Section 10.4, Example 10.11, Table E10.11 (lambda = 0); other rows rest on the numerical roots |
+| L / r_g < 50 | Owner's judgement, accepted 2026-12-18 |
+
+## Oracle additions (paste into docs/oracle-cases.md; 23 to 25 before run 1, 55 to 57 before the v1.2 tests)
 
 ## Case 23: SDOF free vibration
-- Source: hand calc (AI-derived; standard formulas, Rao Ch. 2; on the verification backlog).
+- Source: hand calc (AI-derived). Formulas verified against Bottega Eqs. 2.84, 3.13 to 3.18, 2026-12-18.
 - Inputs: m = 10 kg, k = 40 kN/m, c = 100 N s/m.
 - Hand calc:
   - omega_n = sqrt(40000/10) = **63.246 rad/s**; f_n = 63.246 / 2 pi = **10.066 Hz**
@@ -390,7 +381,7 @@ shells, multi-span beams, mode shapes (could be a later Part D).
 - Tolerance: rel 1e-3.
 
 ## Case 24: Harmonic forced response and transmissibility
-- Source: hand calc (AI-derived; on the verification backlog).
+- Source: hand calc (AI-derived). Formulas verified against Bottega Eqs. 3.50, 3.51, 3.55, 3.77, 2026-12-18.
 - System: case 23. F0 = 100 N, omega = 50 rad/s.
 - Hand calc:
   - r = 50 / 63.246 = **0.79057**; static deflection F0/k = 2.5 mm
@@ -401,8 +392,49 @@ shells, multi-span beams, mode shapes (could be a later Part D).
 - Tolerance: rel 1e-3.
 
 ## Case 25: Beam natural frequencies (Euler-Bernoulli)
-- Source: hand calc (AI-derived; beta_n L values re-derived from characteristic equations; on the verification backlog).
+- Source: hand calc (AI-derived; beta_n L values re-derived from characteristic equations). Form and cantilever row verified against Bottega Ex. 10.11, 2026-12-18.
 - Section: as cases 1 and 2 (steel, E = 200 GPa, b = 20 mm, h = 40 mm, I = 1.0667e-7 m^4), rho = 7850 kg/m^3, A = 8.0e-4 m^2, rho A = 6.28 kg/m.
 - Cantilever, L = 0.5 m: omega_1 = 1.875104^2 sqrt(200e9 x 1.0667e-7 / (6.28 x 0.5^4)) = **819.71 rad/s, f_1 = 130.46 Hz**; f_2 = **817.58 Hz**
 - Pinned-pinned, L = 1.0 m: omega_1 = pi^2 sqrt(21333 / 6.28) = **575.24 rad/s, f_1 = 91.552 Hz**; f_2 = **366.21 Hz**
 - Cross-check for project 18 (modal FEA). Tolerance: rel 1e-3.
+
+## Case 55: Cantilever frequency parameters (Bottega Example 10.11, lambda = 0)
+- Source: Bottega, *Engineering Vibrations*, Section 10.4, Example 10.11,
+  Table E10.11, row lambda = 0 (no axial load). omega_0 = sqrt(E I / (m L^4)),
+  m = mass per unit length (from Eqs. 10.44 and (j-3) of the example).
+- Book values: omega_1 / omega_0 = **3.516**, omega_2 / omega_0 = **22.03**,
+  omega_3 / omega_0 = **61.70**.
+- Hand calc: (beta_n L)^2 = 1.875104^2 = 3.5160, 4.694091^2 = 22.034,
+  7.854757^2 = 61.697. All within rel 2e-4 of the book.
+- Test: any cantilever (case 25 beam is fine). Check
+  omega_n / sqrt(E I / (rho A L^4)) against the book values, rel 1e-3.
+- **Status:** textbook-sourced, 2026-12-18.
+
+## Case 56: Log decrement and free decay (Bottega Examples 2.12 and 2.13)
+- Source: Bottega, *Engineering Vibrations*, Section 2.2.3, Eqs. 2.84, 2.85, 2.90.
+- Example 2.12: a 95% decay in one cycle, so x2 = 0.05 x1.
+  - delta = ln(1/0.05) = **2.996** (2.995732)
+  - zeta = delta / sqrt(4 pi^2 + delta^2) = **0.4304** (0.430371)
+  - Test: `zeta_from_log_decrement(math.log(20))` = 0.4304, rel 1e-3.
+- Example 2.13: m = 4 kg, k = 400 N/m, c = 16 N s/m, x0 = 0.5 m, v0 = 0.
+  - omega_n = **10 rad/s**, zeta = **0.2**, T_d = 2 pi / omega_d = 0.64127 s
+  - x(3 T_d) = 0.5 exp(-3 x 0.2 x 10 x 0.64127) = **0.01066 m** (0.0106649)
+  - Test: `free_response(sdof(4 kg, 400 N/m, 16 N s/m), x0=0.5 m, v0=0 m/s,
+    t=3 * T_d)` = 0.01066 m, rel 1e-3. Take T_d from `2 pi / system.omega_d`.
+- **Status:** textbook-sourced, 2026-12-18.
+
+## Case 57: Rotating unbalance (Bottega Examples 3.15 and 3.16)
+- Source: Bottega Section 3.5.2, Eqs. 3.142, 3.143, 3.147. m is the total
+  mass, including m_e (Eq. 3.138), the same as the spec's convention.
+- System: m = 4 kg, k = 64 N/m, c = 6.4 N s/m, so omega_n = 4 rad/s and zeta = 0.2.
+- Example 3.15: Omega = 6 rad/s, r = 1.5, r^2 M = **1.623** (1.62274). With
+  X = 5 cm, m_e e = 4 x 0.05 / 1.623 = **0.1232 kg m** (0.123248).
+  Transmitted force k X sqrt(1 + (2 zeta r)^2) = **3.732 N** (3.73181).
+  - Test: `unbalance_response(system, me_e=0.1232 kg m, omega=6 rad/s)`:
+    amplitude 0.04998 m (book 0.05 m, which inverts the rounded 0.1232), rel 1e-3.
+- Example 3.16: Omega = 60 rad/s, r = 15, r^2 M = **1.004** (1.00410).
+  X = 0.1232 x 1.004 / 4 = **0.03092 m** (0.0309264).
+  - Test: same system, omega = 60 rad/s: amplitude 0.03092 m, rel 1e-3.
+- Note: the spec's `unbalance_response` sets transmitted_force to None, so the
+  3.732 N is not testable through it. It is listed for reference.
+- **Status:** textbook-sourced, 2026-12-18.
