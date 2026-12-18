@@ -189,7 +189,7 @@ class HarmonicResponse:
     phase: Quantity         # radians
     amplitude: Quantity     # metres
     transmissibility: float
-    transmitted_force: Quantity | None   # N, only for force excitation
+    transmitted_force: Quantity | None   # N, None only for base excitation
 
 def force_response(system: SDOFSystem, *, F0, omega) -> HarmonicResponse: ...
 def base_response(system: SDOFSystem, *, Y, omega) -> HarmonicResponse:
@@ -405,7 +405,7 @@ Commit: `Tests: Bottega textbook oracle cases 55 to 57 (project 6)`.
 - Book values: omega_1 / omega_0 = **3.516**, omega_2 / omega_0 = **22.03**,
   omega_3 / omega_0 = **61.70**.
 - Hand calc: (beta_n L)^2 = 1.875104^2 = 3.5160, 4.694091^2 = 22.034,
-  7.854757^2 = 61.697. All within rel 2e-4 of the book.
+  7.854757^2 = 61.697. All within rel 2.1e-4 of the book (mode 2: 2.04e-4).
 - Test: any cantilever (case 25 beam is fine). Check
   omega_n / sqrt(E I / (rho A L^4)) against the book values, rel 1e-3.
 - **Status:** textbook-sourced, 2026-12-18.
@@ -435,6 +435,8 @@ Commit: `Tests: Bottega textbook oracle cases 55 to 57 (project 6)`.
 - Example 3.16: Omega = 60 rad/s, r = 15, r^2 M = **1.004** (1.00410).
   X = 0.1232 x 1.004 / 4 = **0.03092 m** (0.0309264).
   - Test: same system, omega = 60 rad/s: amplitude 0.03092 m, rel 1e-3.
-- Note: the spec's `unbalance_response` sets transmitted_force to None, so the
-  3.732 N is not testable through it. It is listed for reference.
+- Note: `unbalance_response` returns transmitted_force = TR x m_e e omega^2
+  (owner decision 2026-12-18, recorded in tests/test_vibration_forced.py), so
+  the force is testable. With the rounded m_e e = 0.1232 it gives 3.7303 N,
+  rel 3.9e-4 from the book's 3.732 N, inside rel 1e-3. No test checks it yet.
 - **Status:** textbook-sourced, 2026-12-18.
