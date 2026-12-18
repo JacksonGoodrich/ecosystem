@@ -3,21 +3,22 @@
 Grouped by project, for reading. **Case numbers are permanent IDs**, not
 positions: tests and specs refer to them ("oracle case 17"), so a case keeps its
 number even where it sits out of numeric order. New cases take the next free
-number (52) and go under their project heading.
+number (55) and go under their project heading.
 
 Each case lists inputs, the expected result and its source. A **Status** line
 says whether it has been checked against a primary source; the full record is
 in `verification-backlog.md`. Default test tolerance: rel 1e-3.
 
 Reorganised 2026-12-18 from the project 1 to 11 specs and the verification
-additions (cases 47 to 51).
+additions (cases 47 to 51). Project 5 cases updated to Shigley 11th ed. and
+textbook cases 52 to 54 added, 2026-12-18.
 
 ## Contents
 - Project 1: beam deflection: cases 1, 2
 - Project 2: pressure vessel, torsion, Euler buckling: cases 3, 6, 7, 10, 11, 12, 47, 48, 49
 - Project 3: bolt preload: cases 4, 13, 14, 15, 16
 - Project 4: tolerance stack-up: cases 5, 17, 18, 19, 50, 51
-- Project 5: fatigue: cases 8, 20, 21, 22
+- Project 5: fatigue: cases 8, 20, 21, 22, 52, 53, 54
 - Project 6: vibration: cases 23, 24, 25
 - Project 7: heat transfer: cases 9, 26, 27, 28, 29, 30
 - Project 8: applied thermodynamics: cases 31, 32, 33, 34, 35
@@ -272,6 +273,9 @@ I = b h^3 / 12 = 1.0667e-7 m^4 (106,667 mm^4).
 
 # Project 5: fatigue
 
+Spec v1.3. Constants and equation numbers are from Shigley's 11th edition (the owner's copy);
+9th-edition values differ (for example the surface factor), so do not mix editions.
+
 ## Case 8: Goodman fatigue factor of safety
 - Formula: 1/n = sigma_a / S_e + sigma_m / S_ut
 - Inputs: sigma_a = 100 MPa, sigma_m = 150 MPa, S_e = 200 MPa, S_ut = 500 MPa
@@ -283,14 +287,14 @@ I = b h^3 / 12 = 1.0667e-7 m^4 (106,667 mm^4).
 - Hand calc:
   - Se' = 0.5 x 600 = **300 MPa**
   - ka = 3.04 x 600^-0.217 = **0.75860**
-  - kb = 1.24 x 30^-0.107 = **0.86173**
+  - kb = (30/7.62)^-0.107 = **0.86361**
   - kc = 1 (bending), ke = 0.814 (99%)
-  - Se = 0.75860 x 0.86173 x 1 x 1 x 0.814 x 1 x 300 = **159.64 MPa**
+  - Se = 0.75860 x 0.86361 x 1 x 1 x 0.814 x 1 x 300 = **159.98 MPa**
 - Tolerance: rel 1e-3.
-- **Status:** constants verified, Shigley 11th ed. Table 6-2, Eq. 6-19, Table 6-4 (2026-12-18). Replaces the 9th-edition version (Se 174.21 MPa), spec v1.1.
+- **Status:** equations and constants verified against Shigley 11th ed. (owner, 2026-12-18); arithmetic AI-derived and re-run in Python. Textbook cross-check: case 53.
 
 ## Case 21: Notch sensitivity and mean-stress criteria
-- Source: hand calc (AI-derived). Neuber fits owner-verified (11th ed. Eqs. 6-35, 6-36); criteria forms still on the backlog.
+- Source: hand calc (AI-derived). Neuber fits (11th ed. Eqs. 6-35, 6-36) and criteria forms (Eqs. 6-41 to 6-52) owner-verified.
 - Notch: Sut = 600 MPa, r = 3 mm, Kt = 2.0, bending (SI fit).
   - sqrt(a) = 1.24 - 2.25e-3(600) + 1.60e-6(600)^2 - 4.11e-10(600)^3
     = 1.24 - 1.35 + 0.576 - 0.088776 = **0.377224 mm^0.5**
@@ -301,10 +305,10 @@ I = b h^3 / 12 = 1.0667e-7 m^4 (106,667 mm^4).
   - Gerber 0.5(500/150)^2(0.5)[-1 + sqrt(1 + (2 x 150 x 200 / (500 x 100))^2)] = **1.5612**
   - ASME elliptic 1/sqrt(0.25 + 0.1111) = **1.6641**; Langer 450/250 = **1.8000**
 - Tolerance: rel 1e-3.
-- **Status:** notch part verified, Shigley 11th ed. Eqs. 6-34 to 6-36 (2026-12-18); replaces the 9th-edition kpsi fit, spec v1.1. Mean-stress criteria still AI-derived, open in the verification backlog.
+- **Status:** Neuber fits (Eqs. 6-35, 6-36) and criteria (Eqs. 6-41 to 6-52) verified against Shigley 11th ed. (owner, 2026-12-18); arithmetic AI-derived and re-run in Python.
 
 ## Case 22: S-N life and Miner's rule
-- Source: hand calc (AI-derived; on the verification backlog).
+- Source: hand calc (AI-derived); equations owner-verified (11th ed. Eqs. 6-13 to 6-15, 6-69).
 - Inputs: Sut = 600 MPa, Se = 200 MPa, f = 0.9.
   - a = (0.9 x 600)^2 / 200 = **1458 MPa**; b = -(1/3) log10(540/200) = **-0.143788**
   - N at 350 MPa = (350/1458)^(1/-0.143788) = **20,405 cycles**
@@ -312,8 +316,53 @@ I = b h^3 / 12 = 1.0667e-7 m^4 (106,667 mm^4).
   - Goodman equivalent: sa 200, sm 150 -> sigma_rev = 200 / (1 - 150/600) = **266.67 MPa**, N = **135,235**
   - Miner: 5,000/20,405 + 10,000/59,613 = 0.24503 + 0.16775 = **D = 0.41278**
 - Tolerance: rel 1e-3.
-- **Status:** AI-derived; open in the verification backlog until checked.
+- **Status:** S-N Eqs. 6-13 to 6-15 and Miner Eq. 6-69 verified against Shigley 11th ed. (owner, 2026-12-18); arithmetic AI-derived and re-run in Python. Textbook cross-check: case 54.
 
+## Case 52: Equivalent reversed stress and life, four criteria (textbook)
+- Source: Shigley's Mechanical Engineering Design, 11th ed., Example 6-15 (pp. 344-345),
+  owner-supplied pages 2026-12-18. Book answers are rounded; exact values below are
+  recomputed from the book's inputs.
+- Inputs: sa = 48 ksi, sm = 24 ksi, Sut = 100 ksi, Se = 40 ksi, f = 0.84 (book Fig. 6-23),
+  sigma_f' = Sut + 50 = 150 ksi (Eq. 6-44), gamma = 0.74 (book Example 6-13).
+- S-N: a = 84^2 / 40 = **176.4 ksi**; b = -(1/3) log10(2.1) = **-0.107406**.
+- sigma_ar and N (exact; book value in brackets):
+  - Goodman 48/0.76 = **63.158 ksi**, N = **14,227** [63 ksi, 15,000]
+  - Morrow 48/(1 - 24/150) = **57.143 ksi**, N = **36,124** [57 ksi, 37,000]
+  - SWT sqrt(72 x 48) = **58.788 ksi**, N = **27,736** [59 ksi, 27,000]
+  - Walker 72^0.26 x 48^0.74 = **53.337 ksi**, N = **68,631** [53 ksi, 73,000]
+- Tolerance: rel 1e-3 on exact values; rel 1e-2 on the book's rounded sigma_ar.
+  Book lives differ by up to 6% because the book rounds sigma_ar before Eq. 6-15.
+- **Status:** textbook (Shigley 11th ed.), verified 2026-12-18.
+
+## Case 53: Marin factors (textbook)
+- Source: Shigley's Mechanical Engineering Design, 11th ed., Examples 6-3 (p. 311),
+  6-4 (pp. 313-314) and 6-6 (p. 319), owner-supplied pages 2026-12-18.
+- Ex 6-3: machined, Sut = 520 MPa: ka = 3.04 x 520^-0.217 = **0.78253** [book 0.78].
+- Ex 6-4(a): rotating bending, d = 32 mm: kb = (32/7.62)^-0.107 = **0.85767** [book 0.86].
+  (Part (b), non-rotating d_e = 0.37d, is out of scope: D5-1.)
+- Ex 6-6: Sut = 105 ksi (the book's 650 F value; the temperature step is out of scope),
+  machined, axial, kd = 1, kf = 1, 99%:
+  - Se' = 0.5 x 105 = 52.5 ksi; Sut = 723.95 MPa; ka = 3.04 x 723.95^-0.217 = 0.72831
+    (book uses the kpsi constants: 2.0 x 105^-0.217 = 0.7285, shown as 0.73)
+  - Se = 0.72831 x 1 x 0.85 x 1 x 0.814 x 1 x 52.5 = **26.456 ksi = 182.41 MPa** [book 26.5 ksi]
+- Tolerance: rel 1e-3 on exact values; rel 1e-2 on book values.
+- **Status:** textbook (Shigley 11th ed.), verified 2026-12-18.
+
+## Case 54: S-N line and Miner's rule (textbook)
+- Source: Shigley 11th ed. Example 6-2 (p. 308), Example 6-18 (pp. 352-353) and the
+  Miner illustration on p. 354, owner-supplied pages 2026-12-18.
+- Ex 6-2: Sut = 90, Se = 45 ksi, f = 0.86. a = 77.4^2/45 = **133.13 ksi**;
+  b = -(1/3) log10(1.72) = **-0.078509**; Sf(10^4) = **64.600 ksi** [65];
+  N at 55 ksi = (55/133.13)^(1/b) = **77,614** [77,500].
+- Ex 6-18: Sut = 151, Se = 67.5 ksi, f = 0.795, Morrow with sigma_f' = 201 ksi.
+  a = **213.49 ksi**, b = **-0.083347**. Cycle 1: sa 70, sm 10, sigma_ar = 70/(1 - 10/201)
+  = **73.665 ksi**, N = **350,421** [351,000]. Cycle 2: sa 10, sm 50, sigma_ar = **13.311 ksi**
+  < Se, infinite. Cycle 3 has negative mean and sa below Se: no damage.
+  Blocks to failure = 1 / (1/350,421) = **350,421** [351,000].
+- p. 354: Sut = 80, Se = 40 ksi, f = 0.9: a = **129.6 ksi**, b = **-0.085091**,
+  N at 60 ksi = **8,522** [8,520].
+- Tolerance: rel 1e-3 on exact values; rel 1e-2 on book values.
+- **Status:** textbook (Shigley 11th ed.), verified 2026-12-18.
 
 ---
 

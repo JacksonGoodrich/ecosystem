@@ -4,7 +4,7 @@ Se' = 0.5 Sut (Sut <= 1400 MPa), else 700 MPa
 Se  = ka kb kc kd ke kf Se'                         (Marin equation)
 
 Source: Shigley's Mechanical Engineering Design, 11th ed. All constants were
-checked by the owner against the 11th edition on 2026-12-18 (spec v1.1). The
+checked by the owner against the 11th edition on 2026-12-18 (spec v1.3). The
 9th-edition surface-factor constants differ; do not mix editions.
 
 Assumptions:
@@ -21,9 +21,12 @@ Assumptions:
    is out of scope: the caller computes it and passes it as ``d``.
 6. kd (temperature) and kf (miscellaneous) are supplied by the caller. The
    kd polynomial (Eq. 6-27) is out of scope.
-7. Torsion: kc = 0.59 is one of two ways to handle torsion. The other is the
-   von Mises combination in fatigue.py (Part C), which uses kc = 1. Use one,
-   never both (see silent-failure risk 3).
+7. Torsion: kc = 0.59 is one of two ways to handle torsion. Shigley uses it
+   only for pure torsion; for combined loading use the von Mises combination
+   in fatigue.py (Part C) with kc = 1. Use one, never both (see silent-failure
+   risk 3).
+8. Below d = 7.62 mm the size-effect data are scattered and Shigley
+   recommends kb = 1 (11th ed. p. 312). The code returns 1 and warns.
 
 Silent-failure risks (project 5):
 1. Marin table values were checked against Shigley 11th ed. A wrong exponent
@@ -73,13 +76,21 @@ SURFACE_FACTOR_CONSTANTS: dict[str, tuple[float, float]] = {
     "as_forged": (54.9, -0.758),
 }
 
-# Size factor kb, Shigley 11th ed. Eq. 6-19, d in mm, owner-verified
-# 2026-12-18. (coefficient, exponent, d_min_mm, d_max_mm). The 11th ed. gives
-# no fit below 7.62 mm (0.3 in).
-_KB_SMALL = (1.24, -0.107, 7.62, 51.0)
-_KB_LARGE = (1.51, -0.157, 51.0, 254.0)
+# Size factor kb, Shigley 11th ed. Eq. 6-19 and p. 312, d in mm, owner-verified
+# 2026-12-18.
+#   7.62 <= d <= 51 mm:  kb = (d / 7.62)^-0.107  (exact form, as in Example 6-4;
+#                        the rounded 1.24 d^-0.107 gives 0.9978 at 7.62 mm)
+#   51 < d <= 254 mm:    kb = 1.51 d^-0.157
+#   0 < d < 7.62 mm:     kb = 1, data scattered (p. 312); the code warns.
+_KB_D_REF_MM = 7.62
+_KB_SMALL_EXPONENT = -0.107
+_KB_SEAM_MM = 51.0
+_KB_LARGE_COEFF = 1.51
+_KB_LARGE_EXPONENT = -0.157
+_KB_D_MAX_MM = 254.0
 
-# Load factor kc, Shigley 11th ed., owner-verified 2026-12-18.
+# Load factor kc, Shigley 11th ed. Eq. 6-25, owner-verified 2026-12-18.
+# Shigley: 0.59 for pure torsion only; combined loading uses von Mises, kc = 1.
 LOAD_FACTOR: dict[str, float] = {
     "bending": 1.0,
     "torsion": 0.59,
@@ -187,9 +198,11 @@ def size_factor(d, loading: str) -> float:
     """Size factor kb (Shigley 11th ed. Eq. 6-19).
 
     Bending and torsion, d in mm:
-        kb = 1.24 d^-0.107 for 7.62 <= d <= 51 mm
-        kb = 1.51 d^-0.157 for 51 < d <= 254 mm
-    The two fits differ by 0.04% at 51 mm; that seam is in the source.
+        kb = 1.0 with a UserWarning     for 0 < d < 7.62 mm (Shigley p. 312)
+        kb = (d / 7.62)^-0.107          for 7.62 <= d <= 51 mm
+        kb = 1.51 d^-0.157              for 51 < d <= 254 mm
+    kb drops by 0.18% across 51 mm (0.81594 to 0.81449); that seam is in the
+    source curve fits, not a bug.
     Axial: kb = 1.0 for any d; d may be None.
 
     d is the diameter of a round rotating section. For non-rotating or
@@ -197,9 +210,8 @@ def size_factor(d, loading: str) -> float:
     Eq. 6-23, Table 6-3); this function does not compute it.
 
     Raises:
-        ValueError: unknown loading; d is None for bending or torsion; d
-            outside 7.62 to 254 mm for bending or torsion; d not a positive
-            length.
+        ValueError: unknown loading; d is None for bending or torsion;
+            d > 254 mm for bending or torsion; d not a positive length.
         TypeError: d is not a Pint quantity (and not None for axial).
     """
     _require_option(loading, LOAD_FACTOR, "loading")
@@ -214,29 +226,37 @@ def size_factor(d, loading: str) -> float:
     # require_quantity: m -> mm round-off turns 51 mm into 51.00000000000001
     # and picks the wrong branch at the seam.
     d_mm = d.to("mm").magnitude
-    lo, hi = _KB_SMALL[2], _KB_LARGE[3]
-    if not lo <= d_mm <= hi:
+    if d_mm > _KB_D_MAX_MM:
         raise ValueError(
-            f"d = {d_mm:.3f} mm is outside the size-factor range {lo} to {hi} mm "
-            f"(Shigley 11th ed. Eq. 6-19)"
+            f"d = {d_mm:.3f} mm is above the size-factor range limit "
+            f"{_KB_D_MAX_MM} mm (Shigley 11th ed. Eq. 6-19)"
         )
-    coeff, exponent = (_KB_SMALL if d_mm <= _KB_SMALL[3] else _KB_LARGE)[:2]
-    return coeff * d_mm**exponent
+    if d_mm < _KB_D_REF_MM:
+        warnings.warn(
+            f"Size factor check: d = {d_mm:.3f} mm < {_KB_D_REF_MM} mm, kb set to 1, "
+            f"data scattered below {_KB_D_REF_MM} mm (Shigley 11th ed. p. 312)",
+            UserWarning,
+            stacklevel=2,
+        )
+        return 1.0
+    if d_mm <= _KB_SEAM_MM:
+        return (d_mm / _KB_D_REF_MM) ** _KB_SMALL_EXPONENT
+    return _KB_LARGE_COEFF * d_mm**_KB_LARGE_EXPONENT
 
 
 def load_factor(loading: str) -> float:
-    """Load factor kc (Shigley 11th ed.): bending 1.0, axial 0.85, torsion 0.59.
+    """Load factor kc (Shigley 11th ed. Eq. 6-25): bending 1.0, axial 0.85, torsion 0.59.
 
-    Torsion warns: kc = 0.59 is one of two approaches. The other is the von
-    Mises combination in Part C (fatigue.py), which uses kc = 1. Do not combine
-    them.
+    Torsion warns: kc = 0.59 is for pure torsion only. For combined loading
+    Shigley uses the von Mises combination in Part C (fatigue.py) with kc = 1.
+    Do not combine them.
     """
     _require_option(loading, LOAD_FACTOR, "loading")
     if loading == "torsion":
         warnings.warn(
-            "Torsion load factor: using kc = 0.59. This is one of two approaches; "
-            "the other is the von Mises combination (fatigue.py) with kc = 1. "
-            "Do not combine both.",
+            "Torsion load factor: using kc = 0.59, which Shigley applies to pure "
+            "torsion only. For combined loading use the von Mises combination "
+            "(fatigue.py) with kc = 1 instead. Do not combine both.",
             UserWarning,
             stacklevel=2,
         )
