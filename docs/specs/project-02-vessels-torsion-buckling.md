@@ -1,7 +1,11 @@
 # Spec: Project 2, pressure vessel, torsion and Euler buckling
 
 Save as `docs/specs/project-02-vessels-torsion-buckling.md` in the repo.
-Spec version: 1.2 (2026-12-15). 1.1: Part A thin-wall warning tolerance (r/t >= 9.95 does not warn). 1.2: added RECOMMENDED_K_AISC to Part C
+Spec version: 1.3 (2026-12-18): source attributions corrected after verification;
+new oracle cases 47 to 49 (Shigley Examples 3-11, 4-16, 4-18) with tests V1 to V3
+(see "Version 1.3 additions" at the end of Part C). No change to existing code
+behaviour.
+Version 1.2 (2026-12-15): added RECOMMENDED_K_AISC to Part C. 1.1: Part A thin-wall warning tolerance (r/t >= 9.95 does not warn).
 
 This spec has three parts. Run Claude Code **once per part**, in order, and
 commit between runs so each diff stays small enough to review.
@@ -53,7 +57,9 @@ that file.
 ### Assumptions (put these in the module docstring)
 1. Linear elastic, isotropic, homogeneous material. No yield check.
 2. Thin wall: stress uniform through the thickness. Valid for r/t >= 10
-   (Hibbeler's limit; the owner has confirmed it).
+   (limit from the owner's course notes, "Pressure Vessels: Combined
+   Stresses", which use the inner radius; the owner chose to apply it to the
+   mean radius, 2026-12-18).
 3. Closed ends, so the axial stress comes from the pressure on the end caps.
 4. Long cylinder: stresses are taken away from the heads and any openings.
    Discontinuity stresses at the heads are ignored.
@@ -236,8 +242,8 @@ bending and torsion, power and speed inputs, yield or fatigue checks.
 end connections are, which only the user can judge. Provide this module
 constant for reference, with a comment that these are **theoretical** values for
 ideal end conditions and that design guidance recommends larger values for
-fixed ends because real connections are never fully rigid (owner to confirm
-the design values against a source before relying on them):
+fixed ends because real connections are never fully rigid (design values
+accepted by the owner from AISC 360 Commentary, 2026-12-18):
 ```python
 THEORETICAL_K = {
     "pinned-pinned": 1.0,
@@ -249,8 +255,8 @@ THEORETICAL_K = {
 # Recommended design values, AISC 360 Commentary Table C-A-7.1
 # ("Approximate Values of Effective Length Factor, K"), cases (a) to (f).
 # Larger than theoretical because real end restraints are never ideal.
-# Values transcribed from a secondary source; owner to check against the
-# primary AISC 360 PDF.
+# Accepted by the owner, 2026-12-18 (checked against the NCEES FE Handbook
+# reproduction; 360-16 versus 360-22 not compared separately).
 RECOMMENDED_K_AISC = {
     "fixed-fixed": 0.65,                # (a), no sway
     "fixed-pinned": 0.80,               # (b), no sway
@@ -323,6 +329,20 @@ Hand calcs:
 - C4: (KL)^2 = 4, so P_cr = 15503 / 4 = 3876 N.
 - C5: (KL)^2 = 0.25, so P_cr = 62013 N; sigma_cr = 197.4 MPa; KL/r = 100 < 125.66.
 - C6: (KL)^2 = 0.04, so P_cr = 387,578 N; sigma_cr = 1233.7 MPa > 250 MPa.
+
+### Version 1.3 additions (tests only; oracle cases 47 to 49 are in docs/oracle-cases.md)
+Put V1 in `tests/test_torsion.py` and V2, V3 in `tests/test_buckling.py`.
+Tests only; do not change any module.
+
+| # | Test | Inputs | Expected |
+|---|------|--------|----------|
+| V1 | Oracle case 47 (Shigley Ex. 3-11) | T = 100 lbf in, d_outer = 1 in, d_inner = 0.9 in, any positive L and G | max shear stress 1480.9 psi (10.211 MPa); J = 1.4053e-8 m^4 |
+| V2 | Oracle case 48 (Shigley Ex. 4-16 check) | solid d = 40 mm (I = 1.2566e-7 m^4, A = 1.2566e-3 m^2), L = 1.5 m, K = 1, E = 207 GPa, sigma_y = 500 MPa | transition 90.40 (book 90.4); KL/r = 150.0; P_cr = 114.1 kN; no warnings |
+| V3 | Oracle case 49 (Shigley Ex. 4-18) | d = 20 mm (I = 7.854e-9 m^4, A = 3.1416e-4 m^2), L = 0.375 m, same material | KL/r = 75.0; slenderness warning fires; yield warning does **not** (sigma_cr = 363.2 MPa < 500 MPa) |
+
+Use `pytest.warns` with `match` for V3's slenderness warning, and check that no
+yield warning is in the recorded list. Pass inputs in the book's units through
+Pint (lbf, inch) so V1 also exercises US-to-SI conversion.
 
 ### Out of scope
 Johnson parabola, Eurocode 3 or AISC column curves, imperfections, eccentric

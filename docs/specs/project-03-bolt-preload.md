@@ -1,11 +1,16 @@
 # Spec: Project 3, bolt preload with uncertainty
 
 Save as `docs/specs/project-03-bolt-preload.md` in the repo.
-Spec version: 1.2 (2026-12-15): Part C equations checked against Shigley 9th ed. Sections 8-4 and 8-5; tests C18 to C21 and oracle case 16 (Shigley Example 8-2) added
+Spec version: 1.3 (2026-12-18): verification notes and source labels only. d3 is
+attributed to ISO 898-1 (not ISO 724); pitch table, alpha_A table, Part C
+external-load relations and the preload rule marked as checked; project numbers
+updated to the 26-project roadmap (fatigue is project 5, bolted flange is
+project 14). No change to formulas, values or tests.
+Version 1.2 (2026-12-15): Part C equations checked against Shigley 9th ed. Sections 8-4 and 8-5; tests C18 to C21 and oracle case 16 (Shigley Example 8-2) added
 Version 1.1: K table and ISO 898-1 values verified by owner against primary sources; Bowman K values added
 
 This spec has three parts. Run Claude Code **once per part**, in order, and
-commit between runs so each diff stays small enough to review. Project 7
+commit between runs so each diff stays small enough to review. Project 14
 (bolted flange) will import from all three modules, so keep the interfaces
 exactly as written.
 
@@ -71,8 +76,11 @@ that file. (If project 2's cases 10 to 12 are not in yet, paste those first.)
 ### Assumptions (module docstring)
 1. ISO general purpose metric thread, 60 degree profile (ISO 68-1), external
    thread at basic size. Tolerance classes and the rounded root are ignored.
-2. Pitch diameter d2 and minor diameter d3 come from the basic profile
-   (ISO 724):
+2. Pitch diameter d2 from the basic profile (ISO 724:1993, d2 = d - 0.6495 P).
+   Minor diameter d3 is the external-thread root diameter used by ISO 898-1 for
+   the stress area, d3 = d1 - H/6, where d1 = d - 1.0825 P is ISO 724's basic
+   minor diameter. (ISO 724 itself lists d1, not d3: 10.106 mm for M12, against
+   d3 = 9.853 mm.)
    - d2 = d - (3 sqrt(3) / 8) P = d - 0.649519 P
    - d3 = d - (17 sqrt(3) / 24) P = d - 1.226869 P
    Use the exact `sqrt(3)` forms in code, not the rounded decimals.
@@ -84,8 +92,8 @@ that file. (If project 2's cases 10 to 12 are not in yet, paste those first.)
 ### Coarse pitch table
 ```python
 # ISO 261 / ISO 262 coarse pitch, first-choice sizes M3 to M36 plus M14.
-# Nominal diameter in mm -> pitch in mm. Values are widely published; owner to
-# spot-check against ISO 262 or a Shigley/Roloff-Matek thread table.
+# Nominal diameter in mm -> pitch in mm. Checked against ISO 262:1998 Table 1
+# by the owner, 2026-12-18 (M14 is a 2nd-choice size there).
 COARSE_PITCH_MM: dict[int, float] = {
     3: 0.5, 4: 0.7, 5: 0.8, 6: 1.0, 8: 1.25, 10: 1.5, 12: 1.75,
     14: 2.0, 16: 2.0, 20: 2.5, 24: 3.0, 30: 3.5, 36: 4.0,
@@ -180,8 +188,8 @@ NUT_FACTOR_SHIGLEY: dict[str, float] = {
 }
 
 # Tightening factor alpha_A = F_max / F_min, (low, high), from VDI 2230 Part 1
-# Table A8 as summarised by Bossard technical sheet F-045 (secondary source;
-# owner to check against VDI 2230 itself).
+# Table A8 as summarised by Bossard technical sheet F-045, and matched by a
+# reproduction of Table A8 the owner accepted as verified, 2026-12-18.
 TIGHTENING_FACTOR_VDI2230: dict[str, tuple[float, float]] = {
     "elongation or ultrasound controlled": (1.1, 1.2),
     "yield-point controlled": (1.2, 1.4),
@@ -236,8 +244,8 @@ def proof_load(tensile_stress_area, proof_strength) -> Quantity:
 def recommended_preload(tensile_stress_area, proof_strength, *,
                         permanent: bool = False) -> Quantity:
     """Shigley Section 8-8 guidance: F_i = 0.75 F_p for reusable joints,
-    0.90 F_p for permanent joints. (Author is confident of 0.75/0.90; owner to
-    confirm the section number in their edition.)"""
+    0.90 F_p for permanent joints. (Accepted by the owner, 2026-12-18; section
+    number not recorded.)"""
 
 @dataclass(frozen=True)
 class BoltStressResult:
@@ -318,9 +326,10 @@ looking up K or S_p by name.
 Follows Shigley's Mechanical Engineering Design, 9th ed. (Budynas and
 Nisbett), Section 8-4 (bolt stiffness, Eq. 8-17) and Section 8-5 (member
 stiffness, Eqs. 8-18, 8-19, 8-22). Checked against the owner's copy. The
-external-load relations (items 5 and 6) and the factors n_p, n_L, n_0 are
-from the later sections of Chapter 8 and have not yet been checked against
-the book.
+external-load relations (items 5 and 6) follow Section 8-7, Eqs. 8-24 and
+8-25, checked 2026-12-18 (Shigley writes the member load as negative; this
+module reports its magnitude as clamp_force). The factors n_p, n_L, n_0 were
+accepted by the owner, 2026-12-18.
 1. Linear elastic bolt and members. One bolt, one concentric tensile external
    load P, static.
 2. Bolt stiffness: the unthreaded shank (length l_d, area A_d) and the
@@ -436,7 +445,7 @@ Hand calcs (case 15):
 
 ### Out of scope
 Members of different materials or thicknesses, gaskets, load introduction
-factor n < 1, eccentric loading, fatigue, multiple bolts (project 7 handles
+factor n < 1, eccentric loading, fatigue (project 5), multiple bolts (project 14 handles
 the flange bolt circle).
 
 ---
@@ -452,7 +461,7 @@ the flange bolt circle).
 ## Oracle additions (paste into docs/oracle-cases.md before run 1)
 
 ## Case 13: ISO metric thread geometry, M12 coarse
-- Formulas (ISO 724, ISO 898-1): d2 = d - 0.649519 P; d3 = d - 1.226869 P;
+- Formulas (ISO 724 for d2; ISO 898-1 for d3 and A_s): d2 = d - 0.649519 P; d3 = d - 1.226869 P;
   A_s = (pi / 4) ((d2 + d3) / 2)^2
 - Inputs: d = 12 mm, P = 1.75 mm
 - **Expected: d2 = 10.863 mm; d3 = 9.853 mm; A_s = 84.27 mm^2**
@@ -480,8 +489,9 @@ the flange bolt circle).
   n_L = 10.34; n_0 = 3.671**
 - Source: hand calc by the spec author, using Shigley 9th ed. Eqs. 8-17,
   8-19 and 8-22 (checked against the book). The same formulas reproduce
-  Shigley Example 8-2 (case 16) to within rounding. Separation and factor
-  formulas not yet checked against the book.
+  Shigley Example 8-2 (case 16) to within rounding. Separation relations
+  checked against Section 8-7 (Eqs. 8-24, 8-25) 2026-12-18; factors accepted
+  by the owner.
 - Tolerance rel 1e-3.
 
 ## Case 16: Shigley Example 8-2, bolt and member stiffness (US units)

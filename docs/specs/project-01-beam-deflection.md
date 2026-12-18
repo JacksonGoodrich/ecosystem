@@ -1,7 +1,10 @@
 # Spec: Project 1, beam deflection module
 
 Save as `docs/specs/project-01-beam-deflection.md` in the repo.
-Spec version: 1.1 (2026-12-15). 1.1 adds Part 2, deflection and moment plots.
+Spec version: 1.2 (2026-12-18): verification notes only (oracle cases 1 and 2 checked
+against Shigley Table A-9; delta/L threshold accepted as owner's judgement). No
+code or test change.
+Version 1.1 (2026-12-15): adds Part 2, deflection and moment plots.
 Part 1 (everything up to "Part 2") is implemented and unchanged.
 
 ## Instructions for the agent
@@ -87,7 +90,8 @@ Dimensions to check: `P` "[force]", `L` "[length]", `E` "[pressure]",
 ## Small-deflection warning
 If `abs(deflection) / L > 0.1`, issue a `UserWarning` saying the small-deflection
 assumption may not hold. Still return the result. The 0.1 limit is a
-judgement threshold, not from a standard; state that in a code comment.
+judgement threshold, not from a standard; state that in a code comment
+("owner's judgement, accepted 2026-12-18").
 
 ## Tests (write these first)
 Use `pytest.approx(..., rel=1e-3)` on SI magnitudes unless stated. Put the hand

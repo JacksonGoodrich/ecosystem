@@ -1,7 +1,10 @@
 # Spec: Project 4, 1D tolerance stack-up (worst case, RSS, Monte Carlo)
 
 Save as `docs/specs/project-04-tolerance-stackup.md` in the repo.
-Spec version: 1.0 (2026-12-16)
+Spec version: 1.1 (2026-12-18): Part B assumption 3 reworded to match the NumPy
+compatibility policy; new oracle cases 50 and 51 (Fischer Examples 7.1/8.1 and
+7.2/8.2) with tests A22 and A23. No change to existing code behaviour.
+Version 1.0 (2026-12-16)
 
 This spec has two required parts and one optional part. Run Claude Code
 **once per part**, in order, and commit after each run so each diff stays
@@ -216,6 +219,11 @@ Hand calcs in docstrings. Oracle values from `docs/oracle-cases.md`.
 | A19 | Validation | each `ValueError` and `TypeError` case listed above, one parametrised test |
 | A20 | normal_cdf | `normal_cdf(0) == 0.5`; `normal_cdf(-3) = 0.0013499` (rel 1e-4); `normal_cdf(3) = 0.99865` |
 | A21 | sigma = 0 with limits | all zero-width parts, stack 0.5 mm, limits 0.6 to 1.0 mm: fraction_low 1.0, fraction_high 0.0 |
+| A22 | Oracle case 50 (Fischer Ex. 7.2/8.2) | entered in drawing form: nominal 10.000, mean 10.425, WC min 6.000, max 14.850, half band 4.425 mm; RSS half band 2.4710 mm (book 2.47); RSS contributions 0.14014, 0.040946, 0.65513, 0.16378 |
+| A23 | Oracle case 51 (Fischer Ex. 7.1/8.1) | nominal 1.800 mm; WC half band 1.200 (min 0.600, max 3.000); RSS half band 0.73485 mm (book 0.74) |
+
+Version 1.1: A22 and A23 are tests only (append to `tests/test_tolerances.py`;
+do not change any module). Oracle cases 50 and 51 are in docs/oracle-cases.md.
 
 ### Out of scope
 Modified RSS (Bender 1.5 factor), mean shift and Cpk, correlated contributors,
@@ -233,10 +241,12 @@ Modified RSS (Bender 1.5 factor), mean shift and Cpk, correlated contributors,
    contributor, **in input order**, and accumulate
    `stack += direction_i * draw_i`. Never touch the global NumPy random state
    (`np.random.seed`, `np.random.normal`, and so on are forbidden).
-3. Reproducibility holds for the same seed **and the same NumPy version**.
-   NumPy does not promise the same stream across versions for `Generator`, so
-   tests must compare two runs in the same session, never hard-coded sample
-   values. (Owner to confirm the NumPy policy; see verification backlog.)
+3. Reproducibility holds for the same seed and the same sequence of calls,
+   **on the same NumPy build, environment and machine** (NumPy random
+   "Compatibility policy" page and NEP 19, checked 2026-12-18). `Generator`
+   streams may change on X.Y feature releases. So tests compare two runs in the
+   same session, never hard-coded sample values. Record the NumPy version and
+   platform with any reported Monte Carlo result.
 4. Sampling error is reported, not hidden:
    - standard error of the mean: `se_mean = std / sqrt(n)`;
    - standard error of the standard deviation: `se_std = std / sqrt(2 (n - 1))`.
