@@ -5,8 +5,10 @@ sigma_hoop = p r / t; sigma_axial = p r / (2 t).
 Assumptions:
 1. Linear elastic, isotropic, homogeneous material. No yield check.
 2. Thin wall: stress uniform through the thickness. Valid for r/t >= 10
-   (Hibbeler's limit; confirmed by the owner). Below that a UserWarning is
-   issued and the result is still returned. r/t that rounds to 10 at 2
+   (limit from the owner's course notes, "Pressure Vessels: Combined
+   Stresses", which use the inner radius; the owner chose to apply it to the
+   mean radius, 2026-12-18). Below that a UserWarning is issued and the result
+   is still returned. r/t that rounds to 10 at 2
    significant figures (r/t >= 9.95) is treated as 10 and does not warn.
 3. Closed ends, so the axial stress comes from the pressure on the end caps.
 4. Long cylinder: stresses are taken away from the heads and any openings.
@@ -39,8 +41,9 @@ import pint
 
 from ecosystem.units import require_quantity
 
-# Thin-wall validity limit r/t >= 10, from Hibbeler, Mechanics of Materials
-# (thin-walled pressure vessels). Confirmed by the owner for this project.
+# Thin-wall validity limit r/t >= 10, from the owner's course notes ("Pressure
+# Vessels: Combined Stresses"), which use the inner radius. The owner chose to
+# apply it to the mean radius, 2026-12-18.
 THIN_WALL_MIN_R_OVER_T = 10.0
 
 # Owner's tolerance on that limit: any r/t that rounds to 10 at 2 significant

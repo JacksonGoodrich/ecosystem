@@ -38,8 +38,8 @@ from ecosystem.units import require_quantity
 # Theoretical effective length factors for ideal end conditions (Euler's
 # solutions for a perfectly straight elastic column). Design guidance
 # recommends larger values for fixed ends because real connections are never
-# fully rigid. Owner to confirm the design values against a source before
-# relying on them.
+# fully rigid (design values accepted by the owner from AISC 360 Commentary,
+# 2026-12-18; see RECOMMENDED_K_AISC below).
 THEORETICAL_K = {
     "pinned-pinned": 1.0,
     "fixed-free": 2.0,
@@ -50,8 +50,8 @@ THEORETICAL_K = {
 # Recommended design values, AISC 360 Commentary Table C-A-7.1
 # ("Approximate Values of Effective Length Factor, K"), cases (a) to (f).
 # Larger than theoretical because real end restraints are never ideal.
-# Values transcribed from a secondary source; owner to check against the
-# primary AISC 360 PDF.
+# Accepted by the owner, 2026-12-18 (checked against the NCEES FE Handbook
+# reproduction; 360-16 versus 360-22 not compared separately).
 RECOMMENDED_K_AISC = {
     "fixed-fixed": 0.65,  # (a), no sway
     "fixed-pinned": 0.80,  # (b), no sway

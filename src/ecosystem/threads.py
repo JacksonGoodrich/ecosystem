@@ -3,8 +3,11 @@
 Assumptions:
 1. ISO general purpose metric thread, 60 degree profile (ISO 68-1), external
    thread at basic size. Tolerance classes and the rounded root are ignored.
-2. Pitch diameter d2 and minor diameter d3 come from the basic profile
-   (ISO 724):
+2. Pitch diameter d2 from the basic profile (ISO 724:1993, d2 = d - 0.6495 P).
+   Minor diameter d3 is the external-thread root diameter used by ISO 898-1 for
+   the stress area, d3 = d1 - H/6, where d1 = d - 1.0825 P is ISO 724's basic
+   minor diameter. (ISO 724 itself lists d1, not d3: 10.106 mm for M12, against
+   d3 = 9.853 mm.)
    - d2 = d - (3 sqrt(3) / 8) P = d - 0.649519 P
    - d3 = d - (17 sqrt(3) / 24) P = d - 1.226869 P
    The exact sqrt(3) forms are used in code.
@@ -29,14 +32,15 @@ import pint
 from ecosystem.units import Q_, require_quantity
 
 # ISO 261 / ISO 262 coarse pitch, first-choice sizes M3 to M36 plus M14.
-# Nominal diameter in mm -> pitch in mm. Values are widely published; owner to
-# spot-check against ISO 262 or a Shigley/Roloff-Matek thread table.
+# Nominal diameter in mm -> pitch in mm. Checked against ISO 262:1998 Table 1
+# by the owner, 2026-12-18 (M14 is a 2nd-choice size there).
 COARSE_PITCH_MM: dict[int, float] = {
     3: 0.5, 4: 0.7, 5: 0.8, 6: 1.0, 8: 1.25, 10: 1.5, 12: 1.75,
     14: 2.0, 16: 2.0, 20: 2.5, 24: 3.0, 30: 3.5, 36: 4.0,
 }
 
-# Basic profile coefficients, ISO 724 (exact forms of 0.649519 and 1.226869).
+# Profile coefficients, exact forms of 0.649519 (d2, ISO 724) and 1.226869
+# (d3, ISO 898-1 root diameter).
 _D2_COEFF = 3 * math.sqrt(3) / 8
 _D3_COEFF = 17 * math.sqrt(3) / 24
 

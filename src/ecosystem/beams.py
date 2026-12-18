@@ -38,8 +38,9 @@ import pint
 
 from ecosystem.units import require_quantity
 
-# Judgement threshold, not from a standard: above |delta| / L = 0.1 the
-# small-deflection assumption may no longer hold.
+# Judgement threshold, not from a standard (owner's judgement, accepted
+# 2026-12-18): above |delta| / L = 0.1 the small-deflection assumption may no
+# longer hold.
 SMALL_DEFLECTION_LIMIT = 0.1
 
 

@@ -11,10 +11,12 @@ Assumptions:
    numpy.random.default_rng(seed). One vector of n_samples is drawn per
    contributor, in input order, and accumulated as
    stack += direction_i * draw_i. The global NumPy random state is never used.
-3. Reproducibility holds for the same seed and the same NumPy version only.
-   NumPy does not promise the same Generator stream across versions. Record
-   both with any reported result. (Owner to confirm the NumPy policy; on the
-   verification backlog.)
+3. Reproducibility holds for the same seed and the same sequence of calls,
+   on the same NumPy build, environment and machine (NumPy random
+   "Compatibility policy" page and NEP 19, checked 2026-12-18). Generator
+   streams may change on X.Y feature releases. So tests compare two runs in
+   the same session, never hard-coded sample values. Record the NumPy version
+   and platform with any reported Monte Carlo result.
 4. Sampling error is reported, not hidden:
    - standard error of the mean: se_mean = std / sqrt(n);
    - standard error of the standard deviation: se_std = std / sqrt(2 (n - 1)).

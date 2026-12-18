@@ -3,9 +3,10 @@
 Follows Shigley's Mechanical Engineering Design, 9th ed. (Budynas and
 Nisbett), Section 8-4 (bolt stiffness, Eq. 8-17) and Section 8-5 (member
 stiffness, Eqs. 8-18, 8-19, 8-22). Checked against the owner's copy. The
-external-load relations (items 5 and 6) and the factors n_p, n_L, n_0 are
-from the later sections of Chapter 8 and have not yet been checked against
-the book.
+external-load relations (items 5 and 6) follow Section 8-7, Eqs. 8-24 and
+8-25, checked 2026-12-18 (Shigley writes the member load as negative; this
+module reports its magnitude as clamp_force). The factors n_p, n_L, n_0 were
+accepted by the owner, 2026-12-18.
 
 Assumptions:
 1. Linear elastic bolt and members. One bolt, one concentric tensile external

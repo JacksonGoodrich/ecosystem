@@ -53,8 +53,8 @@ NUT_FACTOR_SHIGLEY: dict[str, float] = {
 }
 
 # Tightening factor alpha_A = F_max / F_min, (low, high), from VDI 2230 Part 1
-# Table A8 as summarised by Bossard technical sheet F-045 (secondary source;
-# owner to check against VDI 2230 itself).
+# Table A8 as summarised by Bossard technical sheet F-045, and matched by a
+# reproduction of Table A8 the owner accepted as verified, 2026-12-18.
 TIGHTENING_FACTOR_VDI2230: dict[str, tuple[float, float]] = {
     "elongation or ultrasound controlled": (1.1, 1.2),
     "yield-point controlled": (1.2, 1.4),
@@ -81,8 +81,8 @@ PROPERTY_CLASS_ISO898_MPA: dict[str, tuple[float, float, float]] = {
 DEFAULT_K_UNCERTAINTY = 0.25
 
 # Recommended preload as a fraction of proof load, Shigley Section 8-8:
-# 0.75 F_p for reusable joints, 0.90 F_p for permanent joints. (Spec author is
-# confident of 0.75/0.90; owner to confirm the section number in their edition.)
+# 0.75 F_p for reusable joints, 0.90 F_p for permanent joints. (Accepted by the
+# owner, 2026-12-18; section number not recorded.)
 _PRELOAD_FRACTION_REUSABLE = 0.75
 _PRELOAD_FRACTION_PERMANENT = 0.90
 
@@ -274,8 +274,8 @@ def recommended_preload(
     permanent: bool = False,
 ) -> pint.Quantity:
     """Shigley Section 8-8 guidance: F_i = 0.75 F_p for reusable joints,
-    0.90 F_p for permanent joints. (Author is confident of 0.75/0.90; owner to
-    confirm the section number in their edition.)
+    0.90 F_p for permanent joints. (Accepted by the owner, 2026-12-18; section
+    number not recorded.)
 
     Returns N (SI base units).
     """
