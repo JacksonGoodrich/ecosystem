@@ -278,29 +278,30 @@ I = b h^3 / 12 = 1.0667e-7 m^4 (106,667 mm^4).
 - **Expected: n = 1.25**
 
 ## Case 20: Corrected endurance limit (Marin)
-- Source: hand calc (AI-derived; Marin constants AI-recalled from Shigley 9th ed.; on the verification backlog).
+- Source: hand calc (AI-derived), constants from Shigley 11th ed. Table 6-2, Eq. 6-19, Table 6-4 (owner-verified 2026-12-18).
 - Inputs: steel, Sut = 600 MPa, machined, d = 30 mm, rotating bending, kd = kf = 1, 99% reliability.
 - Hand calc:
   - Se' = 0.5 x 600 = **300 MPa**
-  - ka = 4.51 x 600^-0.265 = **0.82788**
+  - ka = 3.04 x 600^-0.217 = **0.75860**
   - kb = 1.24 x 30^-0.107 = **0.86173**
   - kc = 1 (bending), ke = 0.814 (99%)
-  - Se = 0.82788 x 0.86173 x 1 x 1 x 0.814 x 1 x 300 = **174.21 MPa**
+  - Se = 0.75860 x 0.86173 x 1 x 1 x 0.814 x 1 x 300 = **159.64 MPa**
 - Tolerance: rel 1e-3.
-- **Status:** AI-derived; open in the verification backlog until checked.
+- **Status:** constants verified, Shigley 11th ed. Table 6-2, Eq. 6-19, Table 6-4 (2026-12-18). Replaces the 9th-edition version (Se 174.21 MPa), spec v1.1.
 
 ## Case 21: Notch sensitivity and mean-stress criteria
-- Source: hand calc (AI-derived; on the verification backlog).
-- Notch: Sut = 600 MPa = 87.023 kpsi, r = 3 mm = 0.11811 in, Kt = 2.0, bending.
-  - sqrt(a) = 0.246 - 3.08e-3(87.023) + 1.51e-5(87.023)^2 - 2.67e-8(87.023)^3 = **0.074726 in^0.5**
-  - q = 1 / (1 + 0.074726 / sqrt(0.11811)) = **0.82140**; Kf = 1 + 0.8214(1) = **1.8214**
-  - Torsion: sqrt(a) = **0.056212 in^0.5**, q_s = **0.85943**
+- Source: hand calc (AI-derived). Neuber fits owner-verified (11th ed. Eqs. 6-35, 6-36); criteria forms still on the backlog.
+- Notch: Sut = 600 MPa, r = 3 mm, Kt = 2.0, bending (SI fit).
+  - sqrt(a) = 1.24 - 2.25e-3(600) + 1.60e-6(600)^2 - 4.11e-10(600)^3
+    = 1.24 - 1.35 + 0.576 - 0.088776 = **0.377224 mm^0.5**
+  - q = 1 / (1 + 0.377224 / sqrt(3)) = 1 / (1 + 0.217790) = **0.82116**; Kf = 1 + 0.82116(1) = **1.82116**
+  - Torsion: sqrt(a) = 0.958 - 1.098 + 0.5148 - 0.088776 = **0.286024 mm^0.5**, q_s = 1 / (1 + 0.165136) = **0.85827**
 - Criteria: sa = 100, sm = 150, Se = 200, Sut = 500, Sy = 450 MPa.
   - Goodman 1/(0.5 + 0.3) = **1.2500**; Soderberg 1/(0.5 + 0.3333) = **1.2000**
   - Gerber 0.5(500/150)^2(0.5)[-1 + sqrt(1 + (2 x 150 x 200 / (500 x 100))^2)] = **1.5612**
   - ASME elliptic 1/sqrt(0.25 + 0.1111) = **1.6641**; Langer 450/250 = **1.8000**
 - Tolerance: rel 1e-3.
-- **Status:** AI-derived; open in the verification backlog until checked.
+- **Status:** notch part verified, Shigley 11th ed. Eqs. 6-34 to 6-36 (2026-12-18); replaces the 9th-edition kpsi fit, spec v1.1. Mean-stress criteria still AI-derived, open in the verification backlog.
 
 ## Case 22: S-N life and Miner's rule
 - Source: hand calc (AI-derived; on the verification backlog).
