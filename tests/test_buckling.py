@@ -268,3 +268,62 @@ def test_non_positive_rejected(name, magnitude):
     inputs[name] = Q_(magnitude, inputs[name].units)
     with pytest.raises(ValueError):
         euler_buckling(**inputs)
+
+
+# V2 (spec v1.3)
+def test_oracle_case48_shigley_example_4_16_euler_valid():
+    """Oracle case 48. Shigley Examples 4-16 to 4-18 (owner's extract,
+    pp. 214 and 215). Solid round steel, d = 40 mm, l = 1.5 m, C = 1 (K = 1),
+    E = 207 GPa, S_y = 500 MPa. Book: (l/k)_1 = 90.4; l/k = 1.5 / 0.010 = 150,
+    so Euler applies.
+
+    Hand calc:
+        A = pi 0.04^2 / 4 = 1.2566e-3 m^2; I = pi 0.04^4 / 64 = 1.2566e-7 m^4
+        r = d / 4 = 0.010 m; KL/r = 1.5 / 0.010 = 150.0
+        transition = pi sqrt(2 x 207e9 / 500e6) = pi sqrt(828) = 90.40
+        P_cr = pi^2 x 207e9 x 1.2566e-7 / 1.5^2 = 256,732 / 2.25 = 114.1e3 N
+        sigma_cr = 114.1e3 / 1.2566e-3 = 90.8e6 Pa < 500 MPa
+    150 > 90.4 and sigma_cr < S_y, so neither warning fires.
+    Tolerance rel 1e-3 (90.40 against the book's 90.4).
+    """
+    bar = solid_circle(Q_(40, "mm"))
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        result = euler_buckling(
+            E=Q_(207, "GPa"), I=bar.I, A=bar.area, L=Q_(1.5, "m"),
+            K=1.0, sigma_y=Q_(500, "MPa"),
+        )
+    assert bar.I.to("m**4").magnitude == pytest.approx(1.2566e-7, rel=REL)
+    assert bar.area.to("m**2").magnitude == pytest.approx(1.2566e-3, rel=REL)
+    assert result.transition_slenderness == pytest.approx(90.4, rel=REL)
+    assert result.slenderness == pytest.approx(150.0, rel=REL)
+    assert result.critical_load.to("kN").magnitude == pytest.approx(114.1, rel=REL)
+    assert result.critical_stress.to("MPa").magnitude == pytest.approx(90.8, rel=REL)
+
+
+# V3 (spec v1.3)
+def test_oracle_case49_shigley_example_4_18_slenderness_warning_only():
+    """Oracle case 49. Shigley Example 4-18. Same material as case 48
+    (E = 207 GPa, S_y = 500 MPa, C = 1), d = 20 mm, l = 375 mm. Book:
+    l/k = 75 < (l/k)_1 = 90.4, so the book switches to the Johnson parabola.
+    Johnson is out of project 2's scope, so the book's d = 19.0 mm is not
+    tested; this test separates the two warnings (case 12 fires both).
+
+    Hand calc:
+        A = 3.1416e-4 m^2; I = 7.854e-9 m^4; r = 0.005 m
+        KL/r = 0.375 / 0.005 = 75.0 < 90.40, so the slenderness warning fires
+        P_cr = pi^2 x 207e9 x 7.854e-9 / 0.375^2 = 16,046 / 0.140625 = 114.1e3 N
+        sigma_cr = 114.1e3 / 3.1416e-4 = 363.2e6 Pa < 500 MPa, so no yield warning
+    Tolerance rel 1e-3.
+    """
+    with pytest.warns(UserWarning, match="transition slenderness") as record:
+        result = euler_buckling(
+            E=Q_(207, "GPa"), I=BAR.I, A=BAR.area, L=Q_(0.375, "m"),
+            K=1.0, sigma_y=Q_(500, "MPa"),
+        )
+    assert result.slenderness == pytest.approx(75.0, rel=REL)
+    assert result.critical_load.to("kN").magnitude == pytest.approx(114.1, rel=REL)
+    assert result.critical_stress.to("MPa").magnitude == pytest.approx(363.2, rel=REL)
+    messages = _messages(record)
+    assert len(messages) == 1
+    assert not any("yield" in msg for msg in messages)

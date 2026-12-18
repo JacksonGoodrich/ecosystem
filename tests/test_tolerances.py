@@ -350,3 +350,82 @@ def test_sigma_zero_with_limits():
     assert r.fraction_low == 1.0
     assert r.fraction_high == 0.0
     assert r.fraction_out == 1.0
+
+
+# A22 (spec v1.1)
+def test_oracle_case50_fischer_examples_7_2_and_8_2():
+    """Oracle case 50. Fischer, Examples 7.2 (worst case) and 8.2 (RSS).
+    Entered in drawing form; Fischer converts each to equal-bilateral form:
+        1: 12 +1/-0.85    -> 12.075 +/- 0.925, direction -1
+        2: 17 +1/-0       -> 17.5   +/- 0.5,   direction -1
+        3: 57 +3/-1       -> 58     +/- 2,     direction +1 (spans the gap)
+        4: limit 19 / 17  -> 18     +/- 1,     direction -1 (entered 18 +1/-1)
+
+    Hand calc:
+        nominal (drawing nominals) = 57 - 12 - 17 - 18 = 10.000 mm
+        mean = 58 - 12.075 - 17.5 - 18 = 10.425 mm (book "distance 10.425")
+        WC half band = 0.925 + 0.5 + 2 + 1 = 4.425 mm
+            min = 10.425 - 4.425 = 6.000; max = 10.425 + 4.425 = 14.850 mm
+        sum of squares = 0.855625 + 0.25 + 4 + 1 = 6.105625 (book 6.11)
+        RSS half band = sqrt(6.105625) = 2.4710 mm (book 2.47)
+            range 10.425 -/+ 2.4710 = 7.9540 to 12.896 mm
+        RSS contributions = 0.855625, 0.25, 4, 1 over 6.105625
+            = 0.14014, 0.040946, 0.65513, 0.16378
+    All parts normal with k = 3, so rss must not warn.
+    Tolerance rel 1e-3 on calculated values; book 2.47 at rel 2e-3.
+    """
+    parts = [
+        Contributor("1", mm(12), mm(1), mm(-0.85), -1),
+        Contributor("2", mm(17), mm(1), mm(0), -1),
+        Contributor("3", mm(57), mm(3), mm(-1), +1),
+        Contributor("4", mm(18), mm(1), mm(-1), -1),
+    ]
+    wc = worst_case(parts)
+    assert m(wc.nominal) == pytest.approx(10.000e-3, rel=REL)
+    assert m(wc.mean) == pytest.approx(10.425e-3, rel=REL)
+    assert m(wc.minimum) == pytest.approx(6.000e-3, rel=REL)
+    assert m(wc.maximum) == pytest.approx(14.850e-3, rel=REL)
+    assert m(wc.half_band) == pytest.approx(4.425e-3, rel=REL)
+
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        r = rss(parts)
+    assert m(r.half_band) == pytest.approx(2.4710e-3, rel=REL)
+    assert m(r.half_band) == pytest.approx(2.47e-3, rel=2e-3)  # book value
+    assert m(r.minimum) == pytest.approx(7.9540e-3, rel=REL)
+    assert m(r.maximum) == pytest.approx(12.896e-3, rel=REL)
+    expected = {"1": 0.14014, "2": 0.040946, "3": 0.65513, "4": 0.16378}
+    for name, value in expected.items():
+        assert r.contributions[name] == pytest.approx(value, rel=REL)
+
+
+# A23 (spec v1.1)
+def test_oracle_case51_fischer_examples_7_1_and_8_1():
+    """Oracle case 51. Fischer, Examples 7.1 (worst case) and 8.1 (RSS):
+    groove width in a pin. Overall length 45 +/- 0.5 (+1); groove to head
+    30 +/- 0.2 (-1); tip to groove 13.2 +/- 0.5 (-1).
+
+    Hand calc:
+        nominal gap = 45 - 30 - 13.2 = 1.800 mm
+        WC half band = 0.5 + 0.2 + 0.5 = 1.200 mm; min 0.600, max 3.000 mm
+        sum of squares = 0.25 + 0.04 + 0.25 = 0.54
+        RSS half band = sqrt(0.54) = 0.73485 mm (book 0.74)
+    Book note: with only three contributors Fischer advises against the
+    statistical method, so the RSS band here is a teaching check, not a
+    design recommendation.
+    Tolerance rel 1e-3 on 0.73485; rel 1e-2 against the printed 0.74.
+    """
+    parts = [
+        Contributor.symmetric("overall", mm(45), mm(0.5), +1),
+        Contributor.symmetric("groove to head", mm(30), mm(0.2), -1),
+        Contributor.symmetric("tip to groove", mm(13.2), mm(0.5), -1),
+    ]
+    wc = worst_case(parts)
+    assert m(wc.nominal) == pytest.approx(1.800e-3, rel=REL)
+    assert m(wc.half_band) == pytest.approx(1.200e-3, rel=REL)
+    assert m(wc.minimum) == pytest.approx(0.600e-3, rel=REL)
+    assert m(wc.maximum) == pytest.approx(3.000e-3, rel=REL)
+
+    r = rss(parts)
+    assert m(r.half_band) == pytest.approx(0.73485e-3, rel=REL)
+    assert m(r.half_band) == pytest.approx(0.74e-3, rel=1e-2)  # book value

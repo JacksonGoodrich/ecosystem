@@ -160,3 +160,32 @@ def test_bad_hollow_rejected(d_inner_mm):
     inputs["d_inner"] = Q_(d_inner_mm, "mm")
     with pytest.raises(ValueError):
         shaft_torsion(**inputs)
+
+
+# V1 (spec v1.3)
+def test_oracle_case47_shigley_example_3_11_imperial():
+    """Oracle case 47. Shigley, Mechanical Engineering Design, Example 3-11
+    (owner's extract, p. 131), Eqs. 3-37 and 3-39. Hollow round tube,
+    do = 1 in, di = 0.9 in. Book result: tau_max = 14.809 T (T in lbf in,
+    tau in psi). Inputs entered in lbf and inch through Pint, so this also
+    checks the US-to-SI conversion.
+
+    Hand calc:
+        J = pi (do^4 - di^4) / 32 = pi (1 - 0.6561) / 32 = pi x 0.3439 / 32
+          = 0.033762 in^4 = 0.033762 x 0.0254^4 m^4 = 1.4053e-8 m^4
+        tau_max = T (do / 2) / J = 100 x 0.5 / 0.033762 = 1480.9 psi
+                = 1480.9 x 6894.76 Pa = 10.211 MPa
+    L and G do not affect tau or J; any positive values (here 10 in, 11.5 Mpsi).
+    Tolerance rel 1e-3 (oracle case 47).
+    """
+    result = shaft_torsion(
+        T=Q_(100, "lbf*inch"),
+        L=Q_(10, "inch"),
+        G=Q_(11.5e6, "psi"),
+        d_outer=Q_(1, "inch"),
+        d_inner=Q_(0.9, "inch"),
+    )
+    assert result.max_shear_stress.to("psi").magnitude == pytest.approx(1480.9, rel=REL)
+    assert result.max_shear_stress.to("MPa").magnitude == pytest.approx(10.211, rel=REL)
+    assert result.J.to("m**4").magnitude == pytest.approx(1.4053e-8, rel=REL)
+    assert result.J.to("inch**4").magnitude == pytest.approx(0.033762, rel=REL)
