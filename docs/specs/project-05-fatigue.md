@@ -1,7 +1,10 @@
 # Spec: Project 5, high-cycle fatigue (stress-life, Shigley Chapter 6)
 
 Save as `docs/specs/project-05-fatigue.md` in the repo.
-Spec version: 1.3 (2026-12-18). v1.3: kb uses Shigley's (d/7.62)^-0.107 form and
+Spec version: 1.4 (2026-12-18). v1.4: owner decisions D5-5 to D5-7 from the
+implementation runs recorded (sqrt(a) <= 0 raises; f Sut <= Se raises; f fit range ends
+inclusive). No change to code or oracle values.
+Earlier: 1.3 (2026-12-18). v1.3: kb uses Shigley's (d/7.62)^-0.107 form and
 kb = 1 below 7.62 mm (11th ed. p. 312); textbook oracle cases 53 (Part A, Examples 6-3,
 6-4, 6-6) and 54 (Part C, Examples 6-2, 6-18, Miner p. 354); new `fatigue_strength`
 function; Miner scatter note (Eq. 6-68). Case 20 recomputed (Se = 159.98 MPa).
@@ -220,9 +223,12 @@ def fatigue_kf(kt: float, q: float) -> float:
 `loading` is `"bending"`, `"axial"` or `"torsion"` (bending and axial share a fit).
 
 ### Validation and warnings
-- `ValueError`: `kt < 1`; `q` outside [0, 1]; `r <= 0`; `sut <= 0`.
+- `ValueError`: `kt < 1`; `q` outside [0, 1]; `r <= 0`; `sut <= 0`; the fit gives
+  `sqrt(a) <= 0`. The cubic crosses zero just above each fit range (Sut >= 1749.5 MPa
+  bending/axial, >= 1617.5 MPa torsion), where q would be >= 1 or undefined; the message
+  suggests q = 1. **[DECISION D5-5]**
 - `UserWarning`: Sut outside the fit range (340 to 1700 MPa bending/axial,
-  340 to 1500 MPa torsion); `r < 0.25 mm`
+  340 to 1500 MPa torsion; range ends inclusive) while `sqrt(a) > 0`; `r < 0.25 mm`
   ("very sharp notch; q from Neuber is uncertain, consider q = 1").
 
 ### Tests
@@ -275,7 +281,11 @@ Kt lookup, Heywood/Peterson alternatives, size effects on q, aluminium q curves.
    **SI** curve fit (11th ed. Eq. 6-11, owner-verified 2026-12-18):
    `f = 1.06 - 4.1e-4 S + 1.5e-7 S^2` (S in MPa, valid 500 < S < 1400 MPa).
    Below 500 MPa Shigley's practice is f = 0.9; the helper warns outside the range
-   and still returns the fit value. **[DECISION D5-3]**
+   and still returns the fit value. **[DECISION D5-3]** The range ends are inclusive:
+   Sut of exactly 500 or 1400 MPa does not warn (the fit is continuous there).
+   **[DECISION D5-7]**
+   `sn_curve` requires `f Sut > Se`; otherwise `b >= 0` and the line slopes the wrong
+   way (1/b is infinite at equality), so it raises `ValueError`. **[DECISION D5-6]**
 5. Equivalent completely reversed stress for finite life (Shigley 11th ed.
    Section 6-14, Eqs. 6-59 to 6-62, owner-verified). `method` is required:
    - `"goodman"` (6-59): `sigma_ar = sa / (1 - sm/Sut)`. Shigley: "very inaccurate ...
@@ -360,7 +370,7 @@ def miner_damage(blocks: Sequence[tuple[float, float]]) -> float:
 
 ### Validation and warnings
 - `ValueError`: `sigma_max < sigma_min`; negative `sigma_a`; `sy > sut`;
-  `se >= sut`; `f` outside (0, 1); unknown criterion or method; `sigma_m >= sut`
+  `se >= sut`; `f` outside (0, 1); `f Sut <= Se` (D5-6); unknown criterion or method; `sigma_m >= sut`
   (Goodman) or `sigma_m >= sigma_f` (Morrow); `sigma_max <= 0` for SWT/Walker;
   `gamma` outside (0, 1]; missing or unused method argument; negative cycles.
 - `UserWarning`:
