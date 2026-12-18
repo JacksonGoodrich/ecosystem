@@ -378,7 +378,6 @@ Spec v1.3. Constants and equation numbers are from Shigley's 11th edition (the o
   - log decrement = 2 pi (0.079057) / sqrt(1 - 0.0062500) = **0.49829**
   - Free response, x0 = 1 mm, v0 = 0, t = 0.05 s: **x = -0.77942 mm**
 - Tolerance: rel 1e-3.
-- **Status:** AI-derived; open in the verification backlog until checked.
 
 ## Case 24: Harmonic forced response and transmissibility
 - Source: hand calc (AI-derived; on the verification backlog).
@@ -390,7 +389,6 @@ Spec v1.3. Constants and equation numbers are from Shigley's 11th edition (the o
   - TR = sqrt(1 + 0.015625) x 2.5298 = **2.5495**; transmitted force **254.95 N**
   - At resonance M = 1/(2 zeta) = **6.3246**; TR = 1 at r = sqrt(2) for any zeta
 - Tolerance: rel 1e-3.
-- **Status:** AI-derived; open in the verification backlog until checked.
 
 ## Case 25: Beam natural frequencies (Euler-Bernoulli)
 - Source: hand calc (AI-derived; beta_n L values re-derived from characteristic equations; on the verification backlog).
@@ -398,8 +396,6 @@ Spec v1.3. Constants and equation numbers are from Shigley's 11th edition (the o
 - Cantilever, L = 0.5 m: omega_1 = 1.875104^2 sqrt(200e9 x 1.0667e-7 / (6.28 x 0.5^4)) = **819.71 rad/s, f_1 = 130.46 Hz**; f_2 = **817.58 Hz**
 - Pinned-pinned, L = 1.0 m: omega_1 = pi^2 sqrt(21333 / 6.28) = **575.24 rad/s, f_1 = 91.552 Hz**; f_2 = **366.21 Hz**
 - Cross-check for project 18 (modal FEA). Tolerance: rel 1e-3.
-- **Status:** AI-derived; open in the verification backlog until checked.
-
 
 ---
 
